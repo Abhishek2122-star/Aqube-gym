@@ -1,0 +1,58 @@
+@import url('https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800;900&family=Oswald:wght@500;600;700&display=swap');
+
+@import "tailwindcss";
+
+:root {
+  --bg: #0a0a0a;
+  --surface: #111111;
+  --surface-2: #181818;
+  --surface-3: #1e1e1e;
+  --accent: #ffc20e;
+  --accent-dark: #e0a500;
+  --text: #ffffff;
+  --muted: #b3b3b3;
+  --muted-2: #7d7d7d;
+  --line: #262626;
+  --line-2: #333333;
+}
+
+html { scroll-behavior: smooth; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Archivo', system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+.font-display {
+  font-family: 'Oswald', 'Archivo', sans-serif;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+}
+.text-outline {
+  color: transparent;
+  -webkit-text-stroke: 1.5px rgba(255,255,255,0.85);
+}
+.lime-dot { color: var(--accent); }
+.hero-grid {
+  background-image:
+    linear-gradient(rgba(255,255,255,0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,0.05) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: linear-gradient(to bottom, black 60%, transparent 100%);
+}
+.diagonal {
+  background-image: repeating-linear-gradient(-45deg, rgba(255,194,14,0.16) 0 10px, transparent 10px 22px);
+}
+input, select {
+  color-scheme: dark;
+}
+input:focus, select:focus, button:focus-visible, a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+select option { background: #181818; color: #fff; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { scrollbar-width: none; }
+button:not(:disabled) { cursor: pointer; }
+/* The preview photos have green lighting; warm them to match the logo. */
+.gold-photo { filter: sepia(0.85) saturate(1.5) hue-rotate(-4deg); }
