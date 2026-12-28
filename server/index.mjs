@@ -114,7 +114,7 @@ app.get('/', (req, res) => {
   const data = JSON.stringify(content()).replace(/</g, '\\u003c');
   res.set('Cache-Control', 'no-cache').type('html').send(`${before}<script type="application/json" id="content">${data}</script>${after}`);
 });
-const adminPage = page('admin.html');
+const adminPage = page('admin.html').replace('<!--server-->', '<meta name="has-server">');
 app.get('/admin', (req, res) => res.set({ 'Cache-Control': 'no-cache', 'X-Robots-Tag': 'noindex' }).type('html').send(adminPage));
 app.use(express.static(dist, { index: false }));
 app.use((req, res) => res.redirect('/'));

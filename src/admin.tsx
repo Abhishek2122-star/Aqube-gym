@@ -2,15 +2,20 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { createRoot } from 'react-dom/client';
 import logo from './assets/aqube-logo.webp';
 import { DAYS, SECTIONS, type Field } from '../shared/schema.mjs';
+import { demoApi, resetDemo } from './demo';
 import './index.css';
 import './admin.css';
 
 type Row = Record<string, unknown> & { id?: string };
-type State = { content: Record<string, Row | Row[]> };
+type State = { content: Record<string, Row | Row[]>; demo?: boolean };
 type Enquiry = { id: number; created: string; kind: string; name: string; mobile: string; details: Record<string, string>; status: string };
+
+// The server marks this page when it sends it. Without the mark there is no server, so run the demo.
+const DEMO = !document.querySelector('meta[name=has-server]') && !import.meta.env.DEV;
 
 class LoggedOut extends Error {}
 async function api(path: string, method = 'GET', body?: unknown) {
+  if (DEMO) return demoApi(path, method, body);
   const file = body instanceof File;
   let res: Response;
   try {
@@ -136,7 +141,7 @@ function Enquiries({ onError }: { onError: (e: Error) => void }) {
   );
 }
 
-function Account({ onError }: { onError: (e: Error) => void }) {
+function Account({ demo, onError }: { demo?: boolean; onError: (e: Error) => void }) {
   const [current, setCurrent] = useState(''); const [next, setNext] = useState('');
   const [b, setB] = useState<[boolean, string]>([true, '']);
   const run = async (e: FormEvent, set: (v: [boolean, string]) => void, job: () => Promise<string>) => { e.preventDefault(); try { set([true, await job()]); } catch (x) { if (x instanceof LoggedOut) onError(x); else set([false, (x as Error).message]); } };
@@ -147,12 +152,12 @@ function Account({ onError }: { onError: (e: Error) => void }) {
       <p>When someone sends the website form, WhatsApp opens on their phone with a ready message to your number. The number is under Gym details.</p>
       <p style={{ marginTop: 10 }}>To reply automatically, use the free WhatsApp Business app on that number: Settings, Business tools, Greeting message. Turn it on and paste this:</p>
       <p style={{ margin: '10px 0 26px', padding: 14, background: '#1b1b1b', borderRadius: 6 }}>Thank you for contacting AQube Fitness! We have received your message and will reply shortly. Visit us: 2nd Floor, Majestic Memories, 90 Palkhi Road, Tarawade Vasti, Hadapsar, Pune.</p>
-      <form className="form" onSubmit={(e) => run(e, setB, async () => { await api('password', 'PUT', { current, next }); setCurrent(''); setNext(''); return 'Password changed. Other devices are logged out.'; })}>
+      {demo ? <p className="hint">The real admin panel is protected by a password.</p> : <form className="form" onSubmit={(e) => run(e, setB, async () => { await api('password', 'PUT', { current, next }); setCurrent(''); setNext(''); return 'Password changed. Other devices are logged out.'; })}>
         <h2 className="wide">Change password</h2>
         <div><label htmlFor="cur">Current password</label><input id="cur" type="password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} /></div>
         <div><label htmlFor="nxt">New password</label><input id="nxt" type="password" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} /><small>At least 10 characters</small></div>
         <div className="wide row"><button className="btn main">Change password</button><span role="status" className={b[0] ? 'ok' : 'bad'}>{b[1]}</span></div>
-      </form>
+      </form>}
     </section>
   );
 }
@@ -171,9 +176,10 @@ function Admin() {
   const tabs = [['enquiries', 'Enquiries'], ...Object.entries(SECTIONS).map(([k, v]) => [k, v.title]), ['account', 'Account']];
   return (
     <div className="adm">
-      <header><img src={logo} alt="AQube Fitness" /><a className="btn" href="/" target="_blank">View website</a><button className="btn" onClick={() => { if (!dirty || confirm('Leave without saving your changes?')) api('logout', 'POST').then(() => { setDirty(false); setState(null); }).catch(onError); }}>Log out</button></header>
+      <header><img src={logo} alt="AQube Fitness" /><a className="btn" href={DEMO ? '../' : '/'} target="_blank">View website</a>{!state.demo && <button className="btn" onClick={() => { if (!dirty || confirm('Leave without saving your changes?')) api('logout', 'POST').then(() => { setDirty(false); setState(null); }).catch(onError); }}>Log out</button>}</header>
+      {DEMO && <p className="demo"><span>Demo: changes are saved only in this browser. Open the website in this browser to see them.</span><button className="btn" onClick={() => { if (confirm('Clear all demo changes?')) { resetDemo(); setDirty(false); setTimeout(() => location.reload()); } }}>Reset demo</button></p>}
       <nav aria-label="Sections">{tabs.map(([k, t]) => <button key={k} aria-current={tab === k ? 'page' : undefined} onClick={() => go(k)}>{t}</button>)}</nav>
-      <main>{tab === 'enquiries' ? <Enquiries onError={onError} /> : tab === 'account' ? <Account onError={onError} />
+      <main>{tab === 'enquiries' ? <Enquiries onError={onError} /> : tab === 'account' ? <Account demo={state.demo} onError={onError} />
         : <Editor key={tab} name={tab} saved={state.content[tab]} setDirty={setDirty} onError={onError} onSaved={(d) => setState((s) => s && { ...s, content: { ...s.content, [tab]: d } })} />}</main>
     </div>
   );

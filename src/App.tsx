@@ -2,7 +2,7 @@ import { photos } from './photos';
 import { useMemo, useState } from 'react';
 import { Dumbbell, Phone, MessageCircle, Clock, MapPin, Star, ArrowRight, ArrowUpRight, Check, ChevronDown, Flame, HeartPulse, Zap, Users, Trophy, CalendarDays, Menu, X, Sparkles, Target, Activity, ShieldCheck } from 'lucide-react';
 
-import { useContent, sendEnquiry, type SendResult } from './content';
+import { useContent, sendEnquiry, hasServer, type SendResult } from './content';
 import { SocialLinks } from './SocialLinks';
 import { DAYS } from '../shared/schema.mjs';
 import logoImg from './assets/aqube-logo.webp';
@@ -900,7 +900,7 @@ export default function App() {
             </div>
             <div className="mt-10 pt-6 border-t border-[#222] flex flex-col sm:flex-row justify-between gap-3 text-xs text-white/45">
               <span>© {new Date().getFullYear()} AQube Fitness. All rights reserved.</span>
-              <span>Hadapsar, Pune • Demo website</span>
+              <span>Hadapsar, Pune{!hasServer && <> • <a href="admin/" className="underline font-bold text-[var(--accent)]">Admin panel demo</a></>}</span>
             </div>
           </div>
         </footer>

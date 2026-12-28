@@ -63,7 +63,7 @@ export function cleanPhone(value) {
   return d.length >= 11 && d.length <= 15 ? d : '';
 }
 
-function cleanField(field, value, row) {
+function cleanField(field, value, row, opts) {
   const need = field.required || (field.requiredIf && row[field.requiredIf] === true);
   const fail = (m) => { throw new Error(`${field.label}: ${m}`); };
   if (field.type === 'bool') return value === true;
@@ -75,6 +75,7 @@ function cleanField(field, value, row) {
   if (!text) return need ? fail('please fill this in') : '';
   if (field.type === 'phone') return cleanPhone(text) || fail('enter a valid phone number');
   if (field.type === 'day') return DAYS.includes(text) ? text : fail('choose a day');
+  if (field.type === 'image' && opts.inlinePhotos && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(text)) return text; // demo only
   if (field.type === 'image') return /^\/uploads\/[a-f0-9]{32}\.(jpg|png|webp)$/.test(text) ? text : fail('upload the photo again');
   if (field.type === 'url') {
     let u; try { u = new URL(text); } catch { fail('enter a full link starting with https://'); }
@@ -85,12 +86,12 @@ function cleanField(field, value, row) {
 }
 
 /** Returns a clean copy with only known fields, or throws an Error with a readable message. */
-export function validateSection(key, data) {
+export function validateSection(key, data, opts = {}) {
   const section = Object.hasOwn(SECTIONS, key) ? SECTIONS[key] : null;
   if (!section) throw new Error('Unknown section');
   const clean = (row) => {
     if (!row || typeof row !== 'object') throw new Error('Invalid data');
-    return Object.fromEntries(section.fields.map((x) => [x.key, cleanField(x, row[x.key], row)]));
+    return Object.fromEntries(section.fields.map((x) => [x.key, cleanField(x, row[x.key], row, opts)]));
   };
   if (!section.list) return clean(data);
   if (!Array.isArray(data) || data.length > 100) throw new Error('Invalid list');

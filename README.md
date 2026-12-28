@@ -34,6 +34,10 @@ To turn on the reply, open WhatsApp Business on the gym's phone and go to Settin
 
 The gym's number is set in the admin panel under Gym details.
 
+## Demo admin
+
+On GitHub Pages, `/admin` opens a demo without a password. Changes stay in the visitor's own browser.
+
 ## Hosting
 
 The admin panel needs a host that runs Node.js and keeps files on a permanent disk, such as a VPS or a paid Render or Railway service with a disk. Static hosting (Netlify Drop, GitHub Pages) shows the website only, without the admin panel or saved enquiries.
