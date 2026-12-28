@@ -1,35 +1,14 @@
+import { photos } from './photos';
 import { useMemo, useState } from 'react';
 import { Dumbbell, Phone, MessageCircle, Clock, MapPin, Star, ArrowRight, ArrowUpRight, Check, ChevronDown, Flame, HeartPulse, Zap, Users, Trophy, CalendarDays, Menu, X, Sparkles, Target, Activity, ShieldCheck } from 'lucide-react';
-import heroImg from './assets/c12977ac97e8f5e2-image_20261228_225010.webp';
-import freeWeightsImg from './assets/68b07287a9811fcf-image_20261228_225008_2.webp';
-import cardioImg from './assets/b6cd87d64528683d-image_20261228_225009.webp';
-import ptImg from './assets/3ddd91e3d162336e-image_20261228_225008_1.webp';
-import yogaImg from './assets/6d272204ea64e840-image_20261228_225009_1.webp';
-import battleRopesImg from './assets/cee9e48338c51dab-image_20261228_225008.webp';
-import tourDefaultImg from './assets/68b07287a9811fcf-image_20261228_225008_2.webp';
-import tourFreeWeightsImg from './assets/68b07287a9811fcf-image_20261228_225008_2.webp';
-import tourCardioImg from './assets/b6cd87d64528683d-image_20261228_225009.webp';
-import tourStrengthImg from './assets/cee9e48338c51dab-image_20261228_225008.webp';
-import tourYogaImg from './assets/6d272204ea64e840-image_20261228_225009_1.webp';
-import tourPtImg from './assets/3ddd91e3d162336e-image_20261228_225008_1.webp';
 
-import { FRANCHISES } from './branches';
+import { useContent, sendEnquiry, type SendResult } from './content';
+import { SocialLinks } from './SocialLinks';
+import { DAYS } from '../shared/schema.mjs';
 import logoImg from './assets/aqube-logo.webp';
 
-// Gym details, taken from instagram.com/aqubefitness_ (December 2026)
-const PHONE = '919096289611';
-const PHONE_LABEL = '+91 90962 89611';
-const ADDRESS = '2nd Floor, Majestic Memories, 90 Palkhi Road, Tarawade Vasti, Hadapsar, Pune';
-const INSTAGRAM = 'https://www.instagram.com/aqubefitness_/';
-const MAP = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent('AQube Fitness, ' + ADDRESS)}`;
-const TIMINGS = 'Message us for current timings';
-const wa = (text: string) => `https://wa.me/${PHONE}?text=${encodeURIComponent(text)}`;
-
-const REELS = [
-  { title: 'Discipline and consistency', date: '25 Dec 2026', text: 'A push to start your fitness journey and stick with it.', url: 'https://www.instagram.com/aqubefitness_/reel/DhZzSWnKNZQ/' },
-  { title: 'Never skip leg day', date: '23 Dec 2026', text: 'Leg training on the new 4,000 sq. ft. floor.', url: 'https://www.instagram.com/aqubefitness_/reel/DhSvvzuObWz/' },
-  { title: 'First look at the gym', date: '12 Dec 2026', text: 'A sneak peek of the space before opening day.', url: 'https://www.instagram.com/aqubefitness_/reel/Dg2YrwkIXW1/' },
-];
+const { heroImg, freeWeightsImg, cardioImg, ptImg, yogaImg, battleRopesImg } = photos;
+const { freeWeightsImg: tourDefaultImg, freeWeightsImg: tourFreeWeightsImg, cardioImg: tourCardioImg, battleRopesImg: tourStrengthImg, yogaImg: tourYogaImg, ptImg: tourPtImg } = photos;
 
 const FACILITIES = [
   { icon: <Dumbbell size={20} />, title: 'Jerai Fitness + Reebok', text: 'Commercial strength and cardio equipment, dumbbell racks and strength stations.' },
@@ -38,7 +17,6 @@ const FACILITIES = [
   { icon: <HeartPulse size={20} />, title: 'Zumba + Yoga studio', text: 'Group batches in a separate studio space.' },
 ];
 
-type ClassItem = { id: string; name: string; time: string; trainer: string; level: string };
 type Program = { id: string; title: string; desc: string; duration: string; intensity: string; detail: string; icon: string; gradient: string; image: string; imageAlt: string };
 
 const PROGRAMS: Program[] = [
@@ -50,70 +28,6 @@ const PROGRAMS: Program[] = [
   { id: 'yoga', title: 'Yoga & Recovery', desc: 'Yoga and mobility batches, plus a steam and ice bath zone to help you recover.', duration: '50 min', intensity: 'Low–Medium', detail: 'Guided mobility, yoga flows, breathwork and foam-rolling routines to improve flexibility and speed up recovery.', icon: 'YR', gradient: 'from-[#222222] to-[#0f0f0f]', image: yogaImg, imageAlt: 'Calm yoga studio' },
 ];
 
-const TRAINERS = [
-  { id: 'strength', initials: 'ST', name: 'Strength Coach', specialty: 'Strength & Muscle Gain', tag: 'Strength' },
-  { id: 'cardio', initials: 'CF', name: 'Fat Loss Coach', specialty: 'Cardio & Fat Loss', tag: 'Cardio' },
-  { id: 'zumba', initials: 'ZU', name: 'Zumba Instructor', specialty: 'Zumba Batches', tag: 'Zumba' },
-  { id: 'yoga', initials: 'YO', name: 'Yoga Instructor', specialty: 'Yoga & Mobility', tag: 'Yoga' },
-];
-
-const PLANS = [
-  { id: 'annual', name: 'Annual', price: '₹14,999', per: '/ year', features: ['4,000 sq. ft. training floor', 'Jerai Fitness + Reebok equipment', 'Zumba and Yoga batches', 'Steam and ice bath zone'], popular: true },
-  { id: 'couple', name: 'Couple Annual', price: '₹29,999', per: '/ year for two', features: ['One pass for two people', 'Jerai Fitness + Reebok equipment', 'Zumba and Yoga batches', 'Steam and ice bath zone'], popular: false },
-  { id: 'short', name: 'Shorter Plans', price: 'Ask us', per: '', features: ['Ask about shorter memberships', 'Current offers', 'Personal training packages'], popular: false },
-];
-
-const SCHEDULE: Record<string, ClassItem[]> = {
-  Mon: [
-    { id: 'mon-1', name: 'Strength Foundations', time: '6:00 – 7:00 AM', trainer: 'Strength Coach', level: 'All levels' },
-    { id: 'mon-2', name: 'Zumba', time: '7:30 – 8:10 AM', trainer: 'Zumba Instructor', level: 'High intensity' },
-    { id: 'mon-3', name: 'Muscle Lab — Push', time: '6:00 – 7:00 PM', trainer: 'Strength Coach', level: 'Intermediate' },
-    { id: 'mon-4', name: 'Yoga & Mobility', time: '7:30 – 8:20 PM', trainer: 'Yoga Instructor', level: 'All levels' },
-  ],
-  Tue: [
-    { id: 'tue-1', name: 'Zumba', time: '6:30 – 7:10 AM', trainer: 'Zumba Instructor', level: 'High intensity' },
-    { id: 'tue-2', name: 'Fat Loss Circuit', time: '7:30 – 8:15 AM', trainer: 'Fat Loss Coach', level: 'All levels' },
-    { id: 'tue-3', name: 'Strength — Pull Day', time: '6:00 – 7:00 PM', trainer: 'Strength Coach', level: 'Intermediate' },
-    { id: 'tue-4', name: 'Core & Conditioning', time: '7:15 – 7:55 PM', trainer: 'Strength Coach', level: 'All levels' },
-  ],
-  Wed: [
-    { id: 'wed-1', name: 'Strength — Legs', time: '6:00 – 7:00 AM', trainer: 'Strength Coach', level: 'Intermediate' },
-    { id: 'wed-2', name: 'Yoga Flow', time: '7:30 – 8:20 AM', trainer: 'Yoga Instructor', level: 'All levels' },
-    { id: 'wed-3', name: 'Muscle Lab — Pull', time: '6:00 – 7:00 PM', trainer: 'Strength Coach', level: 'Intermediate' },
-    { id: 'wed-4', name: 'Zumba', time: '7:30 – 8:10 PM', trainer: 'Zumba Instructor', level: 'High intensity' },
-  ],
-  Thu: [
-    { id: 'thu-1', name: 'Fat Loss Circuit', time: '6:30 – 7:15 AM', trainer: 'Fat Loss Coach', level: 'All levels' },
-    { id: 'thu-2', name: 'Mobility & Recovery', time: '7:30 – 8:10 AM', trainer: 'Yoga Instructor', level: 'All levels' },
-    { id: 'thu-3', name: 'Strength — Full Body', time: '6:00 – 7:00 PM', trainer: 'Strength Coach', level: 'All levels' },
-    { id: 'thu-4', name: 'Boxing Conditioning', time: '7:15 – 8:00 PM', trainer: 'Strength Coach', level: 'High intensity' },
-  ],
-  Fri: [
-    { id: 'fri-1', name: 'Zumba', time: '6:00 – 6:40 AM', trainer: 'Zumba Instructor', level: 'High intensity' },
-    { id: 'fri-2', name: 'Muscle Lab — Legs', time: '7:00 – 8:00 AM', trainer: 'Strength Coach', level: 'Intermediate' },
-    { id: 'fri-3', name: 'Strength Foundations', time: '6:00 – 7:00 PM', trainer: 'Strength Coach', level: 'All levels' },
-    { id: 'fri-4', name: 'Yoga & Breathwork', time: '7:30 – 8:20 PM', trainer: 'Yoga Instructor', level: 'All levels' },
-  ],
-  Sat: [
-    { id: 'sat-1', name: 'Zumba', time: '7:00 – 7:45 AM', trainer: 'Zumba Instructor', level: 'All levels' },
-    { id: 'sat-2', name: 'Open Gym + Coach Floor', time: '8:00 – 10:00 AM', trainer: 'Strength Coach', level: 'All levels' },
-    { id: 'sat-3', name: 'Muscle Lab — Arms', time: '5:00 – 6:00 PM', trainer: 'Strength Coach', level: 'Intermediate' },
-    { id: 'sat-4', name: 'Sunset Yoga', time: '6:30 – 7:20 PM', trainer: 'Yoga Instructor', level: 'All levels' },
-  ],
-  Sun: [
-    { id: 'sun-1', name: 'Sunday Mobility', time: '8:00 – 8:50 AM', trainer: 'Yoga Instructor', level: 'All levels' },
-    { id: 'sun-2', name: 'Full-Body Conditioning', time: '9:30 – 10:15 AM', trainer: 'Fat Loss Coach', level: 'All levels' },
-    { id: 'sun-3', name: 'Open Gym + Coach Floor', time: '10:30 AM – 12:00 PM', trainer: 'Strength Coach', level: 'All levels' },
-  ],
-};
-
-const FAQS = [
-  { q: 'Do I need experience to join?', a: 'No. Beginners are welcome, and our certified trainers will help you get started.' },
-  { q: 'Where is the gym?', a: ADDRESS + '.' },
-  { q: 'What facilities do you have?', a: 'A 4,000 sq. ft. floor with Jerai Fitness and Reebok equipment, a steam and ice bath recovery zone, and a studio for Zumba and Yoga batches.' },
-  { q: 'What should I bring for my first session?', a: 'Workout clothes, clean sports shoes, a water bottle and a towel.' },
-  { q: 'Is there a free trial?', a: 'Yes. We offer 3 free personal training trial sessions. Fill in the form above or message us on WhatsApp.' },
-];
 
 type WeekDay = { day: string; title: string; focus: string; exercises: { name: string; sets: string }[] };
 
@@ -283,14 +197,27 @@ const DIET_PLANS: Record<string, DietPlan> = {
   ], grocery: ['Eggs 24', 'Chicken 3 kg', 'Oats 1 kg', 'Whey 1 kg', 'Rice 2 kg', 'Peanut butter 500 g', 'Milk 5 litres', 'Seasonal vegetables 4 kg', 'Bananas 18'] },
 };
 
+const initials = (name: string) => name.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
+
 export default function App() {
+  const { settings, trainers: TRAINERS, branches: FRANCHISES, plans: PLANS, classes: CLASSES, reels: REELS, faqs: FAQS } = useContent();
+  const PHONE = settings.phone;
+  const PHONE_LABEL = /^91\d{10}$/.test(PHONE) ? `+91 ${PHONE.slice(2, 7)} ${PHONE.slice(7)}` : `+${PHONE}`;
+  const ADDRESS = settings.address;
+  const TIMINGS = settings.timings || 'Message us for current timings';
+  const mapLink = (address: string) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent('AQube Fitness, ' + address)}`;
+  const MAP = settings.maps || mapLink(ADDRESS);
+  const wa = (text: string) => `https://wa.me/${PHONE}?text=${encodeURIComponent(text)}`;
+  const social = <SocialLinks settings={settings} map={MAP} whatsapp={wa('Hi AQube Fitness, I would like to know more about the gym.')} />;
+  const [sending, setSending] = useState(false);
+  const [botField, setBotField] = useState('');
   const [menuOpen, setMenuOpen] = useState(false);
   const [trialName, setTrialName] = useState('');
   const [trialMobile, setTrialMobile] = useState('');
   const [trialGoal, setTrialGoal] = useState('Fat Loss');
   const [trialSlot, setTrialSlot] = useState('6:00 – 8:00 AM');
   const [trialError, setTrialError] = useState('');
-  const [trialBooked, setTrialBooked] = useState<null | { name: string; mobile: string; goal: string; slot: string; trainer: string; plan: string }>(null);
+  const [trialBooked, setTrialBooked] = useState<null | { name: string; mobile: string; goal: string; slot: string; trainer: string; plan: string; result: SendResult }>(null);
 
   const [selectedProgram, setSelectedProgram] = useState<string | null>(null);
   const [selectedTrainer, setSelectedTrainer] = useState('');
@@ -330,18 +257,34 @@ export default function App() {
     setMenuOpen(false);
   };
 
-  const submitTrial = () => {
+  // Free WhatsApp: opens a chat with the gym, message already written. The visitor presses send.
+  const trialLink = (t: { name: string; mobile: string; goal: string; slot: string; trainer: string; plan: string }) =>
+    wa(`Hi AQube Fitness, I would like a free trial.\nName: ${t.name}\nMobile: ${t.mobile}\nGoal: ${t.goal}\nPreferred time: ${t.slot}${t.trainer ? `\nTrainer: ${t.trainer}` : ''}${t.plan ? `\nPlan: ${t.plan}` : ''}`);
+  const branchLink = (branch: string) => wa(`Hi AQube Fitness, please tell me when your ${branch ? `${branch} branch` : 'new branch'} opens.\nName: ${notifyName.trim()}\nMobile: ${notifyMobile.trim()}`);
+
+  const submitTrial = async () => {
     setTrialError('');
     if (!trialName.trim() || !trialMobile.trim()) { setTrialError('Please add your name and mobile number.'); return; }
     if (trialMobile.replace(/\D/g, '').length < 10) { setTrialError('Please enter a valid 10-digit mobile number.'); return; }
-    setTrialBooked({ name: trialName.trim(), mobile: trialMobile.trim(), goal: trialGoal, slot: trialSlot, trainer: selectedTrainer, plan: selectedPlan });
+    const details = { name: trialName.trim(), mobile: trialMobile.trim(), goal: trialGoal, slot: trialSlot, trainer: selectedTrainer, plan: selectedPlan };
+    window.open(trialLink(details), '_blank', 'noopener'); // before any waiting, or the browser blocks it
+    setSending(true);
+    try { setTrialBooked({ ...details, result: await sendEnquiry({ kind: 'trial', website: botField, ...details }) }); }
+    catch (e) { setTrialError((e as Error).message); }
+    finally { setSending(false); }
   };
 
-  const submitNotify = (branchLabel: string) => {
+  const submitNotify = async (id: string, branch: string) => {
     setNotifyError('');
     if (!notifyName.trim() || !notifyMobile.trim()) { setNotifyError('Please add your name and mobile number.'); return; }
-    setNotifyDone(branchLabel);
-    setNotifyFor(null);
+    window.open(branchLink(branch), '_blank', 'noopener');
+    setSending(true);
+    try {
+      await sendEnquiry({ kind: 'branch', name: notifyName.trim(), mobile: notifyMobile.trim(), branch: branch || 'Any new branch' });
+      setNotifyDone(id);
+      setNotifyFor(null);
+    } catch (e) { setNotifyError((e as Error).message); }
+    finally { setSending(false); }
   };
 
   const calculateBmi = () => {
@@ -359,7 +302,7 @@ export default function App() {
   };
 
   const selectedProgramData = useMemo(() => PROGRAMS.find(p => p.id === selectedProgram), [selectedProgram]);
-  const dayClasses = SCHEDULE[day] || [];
+  const dayClasses = CLASSES.filter((c) => c.day === day);
 
   return (
     <div data-safe-area-inset-root className="min-h-screen bg-[var(--bg)] text-white overflow-x-clip" style={{ boxSizing: 'border-box', paddingTop: 'var(--safe-area-inset-top)' }}>
@@ -394,23 +337,24 @@ export default function App() {
       <main className="pb-24 md:pb-0">
         {/* HERO */}
         <section id="home" className="relative overflow-hidden">
-          <img src={heroImg} alt="Gym floor with strength equipment" className="gold-photo absolute inset-0 h-full w-full object-cover" />
+          <img src={settings.heroPhoto || heroImg} alt="Gym floor with strength equipment" className={`${settings.heroPhoto ? '' : 'gold-photo'} absolute inset-0 h-full w-full object-cover`} />
           <div className="absolute inset-0 bg-gradient-to-b from-black/75 via-black/55 to-[#0a0a0a]" />
           <div className="absolute inset-0 hero-grid opacity-70" />
           <div className="absolute -right-20 -top-10 w-[420px] h-[420px] rounded-full bg-[var(--accent)] opacity-[0.12] blur-[100px]" />
           <div className="relative max-w-7xl mx-auto px-4 sm:px-6 pt-10 sm:pt-16 pb-10 sm:pb-14">
             <div className="flex items-center gap-2 mb-4 flex-wrap">
-              <span className="bg-[var(--accent)] text-black text-[11px] font-black tracking-widest px-3 py-1.5 rounded-full">NOW OPEN • HADAPSAR, PUNE</span>
+              <span className="bg-[var(--accent)] text-black text-[11px] font-black tracking-widest px-3 py-1.5 rounded-full">{settings.badge}</span>
               <span className="hidden sm:inline-flex items-center gap-1 text-xs font-semibold text-white/80">Opened 20 December 2026</span>
             </div>
             <h1 className="font-display font-bold leading-[0.92] text-[clamp(56px,13vw,118px)]">
               STRONGER<br /><span className="text-outline">EVERY</span> DAY<span className="lime-dot">.</span>
             </h1>
-            <p className="mt-5 max-w-xl text-[15px] sm:text-lg text-white/80 leading-relaxed">Tarawade Vasti's largest luxury gym: 4,000 sq. ft. of Jerai Fitness and Reebok equipment, with Zumba, Yoga, steam and ice bath.</p>
+            <p className="mt-5 max-w-xl text-[15px] sm:text-lg text-white/80 leading-relaxed">{settings.intro}</p>
             <div className="mt-7 flex flex-wrap gap-3">
               <button onClick={() => scrollToId('trial')} className="bg-[var(--accent)] text-black font-bold px-6 py-3.5 rounded-full inline-flex items-center gap-2 hover:bg-white transition-colors">Book Free Trial <ArrowRight size={18} /></button>
               <button onClick={() => scrollToId('programs')} className="border border-white/40 bg-black/30 font-bold px-6 py-3.5 rounded-full hover:border-[var(--accent)] hover:text-[var(--accent)] transition-colors">Explore Programs</button>
             </div>
+            <div className="mt-6">{social}</div>
 
             <div className="mt-10 grid grid-cols-2 lg:grid-cols-4 border border-white/20 rounded-2xl overflow-hidden bg-[#111]/80 backdrop-blur">
               {[['4,000', 'Sq. ft. of training space'], ['3', 'Free PT trial sessions'], ['Jerai + Reebok', 'Commercial equipment'], ['Steam + Ice', 'Recovery zone']].map(([n, l]) => (
@@ -447,7 +391,7 @@ export default function App() {
               </ul>
               <div className="mt-6 bg-[#141414] border border-[#262626] rounded-2xl p-4 flex items-center gap-3">
                 <div className="w-10 h-10 rounded-full bg-[var(--accent)] text-black font-display font-bold flex items-center justify-center shrink-0">AQ</div>
-                <div className="text-sm"><span className="font-bold">AQube Fitness, Hadapsar</span><div className="text-white/60 text-[13px]">2nd Floor, Majestic Memories, 90 Palkhi Road</div></div>
+                <div className="text-sm"><span className="font-bold">AQube Fitness, Hadapsar</span><div className="text-white/60 text-[13px]">{ADDRESS}</div></div>
               </div>
             </div>
 
@@ -460,8 +404,8 @@ export default function App() {
               {trialBooked ? (
                 <div>
                   <div className="w-12 h-12 rounded-full bg-[var(--accent)] text-black flex items-center justify-center"><Check size={26} strokeWidth={3} /></div>
-                  <h3 className="font-display text-3xl font-bold mt-4">One last step. Send it on WhatsApp.</h3>
-                  <p className="text-white/65 text-sm mt-2 leading-relaxed">Thanks, {trialBooked.name}. Tap the button to send these details to the gym. They will confirm your slot.</p>
+                  <h3 className="font-display text-3xl font-bold mt-4">Press send in WhatsApp.</h3>
+                  <p className="text-white/65 text-sm mt-2 leading-relaxed">Thanks, {trialBooked.name}. {trialBooked.result === 'saved' ? 'The gym has your details too. ' : ''}Your message is ready in WhatsApp. Press send there and the gym will confirm your slot.</p>
                   <div className="mt-5 bg-[#0f0f0f] border border-[#2a2a2a] rounded-2xl p-4 space-y-2.5 text-sm">
                     <div className="flex justify-between gap-3"><span className="text-white/55">Name</span><span className="font-semibold text-right [overflow-wrap:anywhere]">{trialBooked.name}</span></div>
                     <div className="flex justify-between gap-3"><span className="text-white/55">Mobile</span><span className="font-semibold">{trialBooked.mobile}</span></div>
@@ -471,7 +415,7 @@ export default function App() {
                     {trialBooked.plan && <div className="flex justify-between gap-3"><span className="text-white/55">Plan interest</span><span className="font-semibold">{trialBooked.plan}</span></div>}
                     <div className="flex justify-between gap-3"><span className="text-white/55">Branch</span><span className="font-semibold text-right">AQube Fitness, Hadapsar</span></div>
                   </div>
-                  <a href={wa(`Hi AQube Fitness, I would like a free trial.\nName: ${trialBooked.name}\nMobile: ${trialBooked.mobile}\nGoal: ${trialBooked.goal}\nPreferred time: ${trialBooked.slot}${trialBooked.trainer ? `\nTrainer: ${trialBooked.trainer}` : ''}${trialBooked.plan ? `\nPlan: ${trialBooked.plan}` : ''}`)} target="_blank" rel="noopener" className="mt-5 w-full bg-[var(--accent)] text-black font-bold py-3.5 rounded-full flex items-center justify-center gap-2"><MessageCircle size={18} /> Send on WhatsApp</a>
+                  <a href={trialLink(trialBooked)} target="_blank" rel="noopener" className="mt-5 w-full bg-[var(--accent)] text-black font-bold py-3.5 rounded-full flex items-center justify-center gap-2"><MessageCircle size={18} /> Open WhatsApp again</a>
                   <button onClick={() => { setTrialBooked(null); }} className="mt-3 w-full border border-white/25 font-bold py-3 rounded-full">Change details</button>
                 </div>
               ) : (
@@ -486,7 +430,8 @@ export default function App() {
                       <div><label className="text-xs font-bold tracking-wide text-white/70" htmlFor="trial-slot">PREFERRED TIME SLOT</label><select id="trial-slot" value={trialSlot} onChange={(e) => setTrialSlot(e.target.value)} className="mt-1.5 w-full bg-[#0f0f0f] border border-[#2d2d2d] rounded-xl px-3 py-3 text-sm"><option>6:00 – 8:00 AM</option><option>8:00 – 10:00 AM</option><option>4:00 – 6:00 PM</option><option>6:00 – 8:00 PM</option><option>8:00 – 10:00 PM</option></select></div>
                     </div>
                     {trialError && <p className="text-sm text-[#ff8a8a] bg-[#2a1111] border border-[#4a1f1f] rounded-xl px-3 py-2.5">{trialError}</p>}
-                    <button onClick={submitTrial} className="w-full bg-[var(--accent)] text-black font-bold py-3.5 rounded-full disabled:opacity-60">Submit — Book Free Trial</button>
+                    <input value={botField} onChange={(e) => setBotField(e.target.value)} name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" />
+                    <button onClick={submitTrial} disabled={sending} className="w-full bg-[var(--accent)] text-black font-bold py-3.5 rounded-full disabled:opacity-60">{sending ? 'Sending…' : 'Submit — Book Free Trial'}</button>
                     <p className="text-[11px] text-white/40 text-center">By submitting, you agree to be contacted about your trial.</p>
                   </div>
                 </>
@@ -635,13 +580,15 @@ export default function App() {
               <div className="grid sm:grid-cols-2 gap-4">
                 {TRAINERS.map((t) => (
                   <article key={t.id} className="bg-[#151515] border border-[#262626] rounded-3xl overflow-hidden flex flex-col">
-                    <div className="h-[92px] bg-gradient-to-br from-[#3a2c00] via-[#1a1a1a] to-[#0f0f0f] flex items-end justify-between p-4">
-                      <span className="font-display text-[44px] leading-none font-bold text-white/90">{t.initials}</span>
-                      <span className="bg-[var(--accent)] text-black text-[10px] font-black px-2.5 py-1 rounded-full">{t.tag}</span>
-                    </div>
+                    {t.photo && <img src={t.photo} alt={t.name} loading="lazy" className="h-[260px] w-full object-cover object-top" />}
+                    {!t.photo && <div className="h-[92px] bg-gradient-to-br from-[#3a2c00] via-[#1a1a1a] to-[#0f0f0f] flex items-end justify-between p-4">
+                      <span className="font-display text-[44px] leading-none font-bold text-white/90">{initials(t.name)}</span>
+                      {t.tag && <span className="bg-[var(--accent)] text-black text-[10px] font-black px-2.5 py-1 rounded-full">{t.tag}</span>}
+                    </div>}
                     <div className="p-5 flex flex-col flex-1">
                       <h3 className="font-display text-xl font-bold">{t.name}</h3>
                       <p className="text-sm text-[var(--accent)] font-semibold mt-1">{t.specialty}</p>
+                      {t.about && <p className="text-sm text-white/65 leading-relaxed mt-2">{t.about}</p>}
                       
                       <button onClick={() => { setSelectedTrainer(t.name); scrollToId('trial'); }} className="mt-4 w-full border border-white/25 font-bold text-sm py-3 rounded-full hover:bg-[var(--accent)] hover:text-black hover:border-[var(--accent)] transition-colors">Book PT Session</button>
                       {selectedTrainer === t.name && <p className="mt-3 text-xs text-[var(--accent)] font-semibold text-center">Selected — complete the trial form to confirm.</p>}
@@ -659,7 +606,7 @@ export default function App() {
           <div className="mt-8 grid md:grid-cols-3 gap-4">
             {PLANS.map((p) => (
               <article key={p.id} className={`relative rounded-3xl p-5 border flex flex-col ${p.popular ? 'bg-[var(--accent)] text-black border-[var(--accent)]' : 'bg-[#141414] border-[#262626]'}`}>
-                {p.popular && <span className="absolute -top-3 left-1/2 -translate-x-1/2 bg-black text-[var(--accent)] text-[10px] font-black tracking-widest px-3 py-1.5 rounded-full whitespace-nowrap">FULL YEAR</span>}
+                {p.popular && <span className="absolute -top-3 left-1/2 -translate-x-1/2 bg-black text-[var(--accent)] text-[10px] font-black tracking-widest px-3 py-1.5 rounded-full whitespace-nowrap">RECOMMENDED</span>}
                 <h3 className="font-display text-lg font-bold tracking-wide">{p.name.toUpperCase()}</h3>
                 <div className="mt-4 flex items-end gap-1"><span className="font-display text-[38px] leading-none font-bold">{p.price}</span><span className={`text-xs font-semibold ${p.popular ? 'text-black/60' : 'text-white/50'}`}>{p.per}</span></div>
                 <ul className="mt-5 space-y-2.5 text-sm flex-1">{p.features.map((f) => (<li key={f} className="flex gap-2"><span className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 ${p.popular ? 'bg-black text-[var(--accent)]' : 'bg-[var(--accent)] text-black'}`}><Check size={12} strokeWidth={3} /></span><span className={p.popular ? 'text-black/80' : 'text-white/75'}>{f}</span></li>))}</ul>
@@ -675,9 +622,10 @@ export default function App() {
           <div className="max-w-7xl mx-auto px-4 sm:px-6">
             <div className="flex flex-wrap items-end justify-between gap-4"><div><div className="text-[11px] font-black tracking-[0.2em] text-[var(--accent)]">CLASS SCHEDULE</div><h2 className="font-display text-[clamp(36px,8vw,56px)] font-bold leading-[0.95] mt-3">THIS WEEK<br />AT THE GYM.</h2></div><p className="text-sm text-white/60 max-w-xs">Sample timetable. Message us for this week's confirmed batches.</p></div>
             <div className="mt-7 flex gap-2 overflow-x-auto no-scrollbar pb-1 -mx-4 px-4 sm:mx-0 sm:px-0">
-              {Object.keys(SCHEDULE).map((d) => (<button key={d} onClick={() => setDay(d)} className={`shrink-0 px-5 py-2.5 rounded-full text-sm font-bold ${day === d ? 'bg-[var(--accent)] text-black' : 'bg-[#1a1a1a] border border-[#2d2d2d] text-white/75'}`}>{d}</button>))}
+              {DAYS.map((d) => (<button key={d} onClick={() => setDay(d)} className={`shrink-0 px-5 py-2.5 rounded-full text-sm font-bold ${day === d ? 'bg-[var(--accent)] text-black' : 'bg-[#1a1a1a] border border-[#2d2d2d] text-white/75'}`}>{d}</button>))}
             </div>
             <div className="mt-4 space-y-3">
+              {dayClasses.length === 0 && <p className="text-sm text-white/60 py-4">No classes listed for this day. Message us to check.</p>}
               {dayClasses.map((c) => {
                 return (
                   <div key={c.id} className="bg-[#151515] border border-[#262626] rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-5">
@@ -699,12 +647,12 @@ export default function App() {
             <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent" />
             <div className="absolute bottom-0 left-0 right-0 p-5 sm:p-6 flex flex-wrap items-end justify-between gap-3">
               <div><p className="font-display text-2xl sm:text-3xl font-bold leading-none">@AQUBEFITNESS_</p><p className="text-sm text-white/70 mt-2">New reels from the gym floor.</p></div>
-              <a href={INSTAGRAM} target="_blank" rel="noopener" className="bg-[var(--accent)] text-black font-bold px-5 py-3 rounded-full text-sm">Follow on Instagram</a>
+              {settings.instagram && <a href={settings.instagram} target="_blank" rel="noopener" className="bg-[var(--accent)] text-black font-bold px-5 py-3 rounded-full text-sm">Follow on Instagram</a>}
             </div>
           </div>
           <div className="mt-4 grid md:grid-cols-3 gap-4">
             {REELS.map((v) => (
-              <a key={v.url} href={v.url} target="_blank" rel="noopener" className="bg-[#141414] border border-[#262626] rounded-3xl p-5 flex flex-col hover:border-[var(--accent)] transition-colors">
+              <a key={v.id} href={v.url} target="_blank" rel="noopener" className="bg-[#141414] border border-[#262626] rounded-3xl p-5 flex flex-col hover:border-[var(--accent)] transition-colors">
                 <span className="text-xs font-semibold text-white/60">{v.date}</span>
                 <h3 className="font-display text-xl font-bold mt-2">{v.title}</h3>
                 <p className="text-sm text-white/65 leading-relaxed mt-2 flex-1">{v.text}</p>
@@ -790,7 +738,7 @@ export default function App() {
               {/* MAIN BRANCH */}
               <article className="lg:col-span-1 bg-[var(--accent)] text-black rounded-[24px] overflow-hidden flex flex-col relative">
                 <div className="relative h-[170px] overflow-hidden">
-                  <img src={heroImg} alt="AQube Fitness gym floor" className="gold-photo h-full w-full object-cover" />
+                  <img src={settings.branchPhoto || heroImg} alt="AQube Fitness gym floor" className={`${settings.branchPhoto ? '' : 'gold-photo'} h-full w-full object-cover`} />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/55 to-transparent" />
                   <span className="absolute top-3 left-3 bg-black text-[var(--accent)] text-[11px] font-black tracking-widest px-3 py-1.5 rounded-full flex items-center gap-1.5"><Trophy size={13} /> MAIN BRANCH</span>
                   <span className="absolute top-3 right-3 text-[11px] font-black tracking-widest bg-black/70 text-white px-2.5 py-1 rounded-full">FLAGSHIP</span>
@@ -808,14 +756,15 @@ export default function App() {
                     <a href={`tel:+${PHONE}`} className="bg-black text-white text-center font-bold text-sm py-3 rounded-full">Call Branch</a>
                     <button onClick={() => setShowDirections(!showDirections)} className="bg-white text-black font-bold text-sm py-3 rounded-full">{showDirections ? 'Hide Directions' : 'Get Directions'}</button>
                   </div>
-                  {showDirections && <div className="mt-3 bg-black/10 rounded-xl p-3 text-[13px] font-medium leading-relaxed">We are on the 2nd floor of Majestic Memories, Palkhi Road. <a href={MAP} target="_blank" rel="noopener" className="underline font-bold">Open in Google Maps</a></div>}
+                  {showDirections && <div className="mt-3 bg-black/10 rounded-xl p-3 text-[13px] font-medium leading-relaxed">{ADDRESS} <a href={MAP} target="_blank" rel="noopener" className="underline font-bold">Open in Google Maps</a></div>}
                   <div className="mt-5 pt-4 border-t border-black/15 text-[12px] font-bold">★ This is our flagship / main branch</div>
                 </div>
               </article>
 
-              {/* FRANCHISE CARDS: details are in branches.ts */}
+              {/* FRANCHISE CARDS: edited in the admin panel */}
               {FRANCHISES.map((b) => b.open ? (
                 <article key={b.id} className="rounded-[24px] border-2 border-[var(--accent)] bg-[#141414] p-5 sm:p-6 flex flex-col">
+                  {b.photo && <img src={b.photo} alt={`AQube Fitness ${b.name}`} loading="lazy" className="h-[150px] w-full object-cover rounded-2xl mb-5" />}
                   <span className="self-start bg-[var(--accent)] text-black text-[10px] font-black tracking-widest px-3 py-1.5 rounded-full">NOW OPEN</span>
                   <h3 className="font-display text-[28px] leading-[0.95] font-bold mt-5">AQUBE FITNESS<br />— {b.name.toUpperCase()}</h3>
                   {b.note && <p className="mt-3 text-sm text-white/70 leading-relaxed">{b.note}</p>}
@@ -828,7 +777,7 @@ export default function App() {
                     <a href={`tel:+${b.phone}`} className="bg-[var(--accent)] text-black text-center font-bold text-sm py-3 rounded-full">Call Branch</a>
                     <a href={`https://wa.me/${b.phone}`} target="_blank" rel="noopener" className="bg-white text-black text-center font-bold text-sm py-3 rounded-full">WhatsApp</a>
                   </div>
-                  <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent('AQube Fitness, ' + b.address)}`} target="_blank" rel="noopener" className="mt-2.5 border border-white/25 text-center font-bold text-sm py-3 rounded-full">Get Directions</a>
+                  <a href={mapLink(b.address)} target="_blank" rel="noopener" className="mt-2.5 border border-white/25 text-center font-bold text-sm py-3 rounded-full">Get Directions</a>
                 </article>
               ) : (
               <article key={b.id} className="rounded-[24px] border-2 border-dashed border-[#3a3a3a] bg-[#121212] p-5 sm:p-6 flex flex-col">
@@ -837,13 +786,13 @@ export default function App() {
                 <p className="text-sm text-white/60 leading-relaxed mt-3 flex-1">Future branches will appear here. Same training quality, new location.</p>
                 <p className="text-xs text-white/45 mt-3">{b.note}</p>
                 {notifyDone === b.id ? (
-                  <a href={wa(`Hi AQube Fitness, please tell me when your ${b.name ? `${b.name} branch` : 'new branch'} opens.\nName: ${notifyName.trim()}\nMobile: ${notifyMobile.trim()}`)} target="_blank" rel="noopener" className="mt-5 bg-[var(--accent)]/10 border border-[var(--accent)]/30 text-[var(--accent)] text-sm font-bold px-4 py-3 rounded-xl block">Last step: tap here to send your request on WhatsApp.</a>
+                  <a href={branchLink(b.name)} target="_blank" rel="noopener" className="mt-5 bg-[var(--accent)]/10 border border-[var(--accent)]/30 text-[var(--accent)] text-sm font-bold px-4 py-3 rounded-xl block">Press send in WhatsApp to join the list. Not open? Tap here.</a>
                 ) : notifyFor === b.id ? (
                   <div className="mt-5 space-y-2.5">
                     <input value={notifyName} onChange={(e) => setNotifyName(e.target.value)} placeholder="Your name" className="w-full bg-[#0f0f0f] border border-[#2d2d2d] rounded-xl px-4 py-3 text-sm" />
                     <input value={notifyMobile} onChange={(e) => setNotifyMobile(e.target.value)} placeholder="Mobile number" inputMode="tel" className="w-full bg-[#0f0f0f] border border-[#2d2d2d] rounded-xl px-4 py-3 text-sm" />
                     {notifyError && <p className="text-sm text-[#ff8a8a]">{notifyError}</p>}
-                    <div className="flex gap-2"><button onClick={() => submitNotify(b.id)} className="flex-1 bg-[var(--accent)] text-black font-bold py-3 rounded-full text-sm disabled:opacity-60">Confirm — Notify Me</button><button onClick={() => setNotifyFor(null)} className="px-4 border border-white/25 rounded-full text-sm font-bold">Cancel</button></div>
+                    <div className="flex gap-2"><button disabled={sending} onClick={() => submitNotify(b.id, b.name)} className="flex-1 bg-[var(--accent)] text-black font-bold py-3 rounded-full text-sm disabled:opacity-60">Confirm — Notify Me</button><button onClick={() => setNotifyFor(null)} className="px-4 border border-white/25 rounded-full text-sm font-bold">Cancel</button></div>
                   </div>
                 ) : (
                   <button onClick={() => { setNotifyFor(b.id); setNotifyError(''); }} className="mt-5 w-full border border-white/25 font-bold py-3.5 rounded-full hover:bg-[var(--accent)] hover:text-black hover:border-[var(--accent)] transition-colors">Notify Me</button>
@@ -913,9 +862,9 @@ export default function App() {
             <div><div className="text-[11px] font-black tracking-[0.2em] text-[var(--accent)]">FAQ</div><h2 className="font-display text-[clamp(36px,8vw,54px)] font-bold leading-[0.95] mt-3">QUESTIONS?<br />ANSWERED.</h2><p className="text-white/60 text-sm leading-relaxed mt-4">Still unsure? Message us on WhatsApp and we will reply quickly.</p><a href={wa('Hi AQube Fitness, I would like to know more about the gym.')} target="_blank" rel="noopener" className="mt-5 inline-flex items-center gap-2 bg-[#1a1a1a] border border-[#2d2d2d] px-5 py-3 rounded-full text-sm font-bold">Chat on WhatsApp <MessageCircle size={16} className="text-[var(--accent)]" /></a></div>
             <div className="space-y-3">
               {FAQS.map((f, i) => (
-                <div key={f.q} className="bg-[#141414] border border-[#262626] rounded-2xl overflow-hidden">
+                <div key={f.id} className="bg-[#141414] border border-[#262626] rounded-2xl overflow-hidden">
                   <button onClick={() => setOpenFaq(openFaq === i ? null : i)} className="w-full flex items-center justify-between gap-4 text-left px-5 py-4 font-bold text-[15px] sm:text-base">{f.q}<ChevronDown size={19} className={`shrink-0 transition-transform ${openFaq === i ? 'rotate-180 text-[var(--accent)]' : ''}`} /></button>
-                  {openFaq === i && <p className="px-5 pb-5 text-sm leading-relaxed text-white/65">{f.a}</p>}
+                  {openFaq === i && <p className="px-5 pb-5 text-sm leading-relaxed text-white/65">{f.a.replaceAll('{address}', ADDRESS)}</p>}
                 </div>
               ))}
             </div>
@@ -938,11 +887,11 @@ export default function App() {
                   <li className="flex gap-2.5"><Clock size={16} className="text-[var(--accent)] shrink-0 mt-0.5" /><span>{TIMINGS}</span></li>
                   <li><a href={`tel:+${PHONE}`} target="_blank" rel="noopener" className="flex gap-2.5 hover:text-[var(--accent)]"><Phone size={16} className="text-[var(--accent)] shrink-0 mt-0.5" />{PHONE_LABEL}</a></li>
                   <li><a href={wa('Hi AQube Fitness, I would like to know more about the gym.')} target="_blank" rel="noopener" className="flex gap-2.5 hover:text-[var(--accent)]"><MessageCircle size={16} className="text-[var(--accent)] shrink-0 mt-0.5" />WhatsApp us</a></li>
-                  <li><a href={INSTAGRAM} target="_blank" rel="noopener" className="flex gap-2.5 hover:text-[var(--accent)]"><ArrowUpRight size={16} className="text-[var(--accent)] shrink-0 mt-0.5" />Instagram @aqubefitness_</a></li>
                 </ul>
               </div>
               <div>
                 <h3 className="font-display font-bold tracking-wide">FIND US</h3>
+                <div className="mt-4">{social}</div>
                 <div className="mt-4 bg-[#141414] border border-[#262626] rounded-2xl p-5 min-h-[140px] flex flex-col justify-between">
                   <div><div className="flex items-center gap-2 font-bold text-sm"><MapPin size={16} className="text-[var(--accent)]" /> Main Branch</div><p className="text-sm text-white/60 mt-2">{ADDRESS}</p></div>
                   <a href={MAP} target="_blank" rel="noopener" className="text-sm font-bold text-[var(--accent)] mt-4 inline-flex items-center gap-1">Open in Google Maps <ArrowUpRight size={16} /></a>

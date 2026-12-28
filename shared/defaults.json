@@ -1,0 +1,382 @@
+{
+  "settings": {
+    "phone": "919096289611",
+    "address": "2nd Floor, Majestic Memories, 90 Palkhi Road, Tarawade Vasti, Hadapsar, Pune",
+    "timings": "Message us for current timings",
+    "badge": "NOW OPEN • HADAPSAR, PUNE",
+    "intro": "Tarawade Vasti's largest luxury gym: 4,000 sq. ft. of Jerai Fitness and Reebok equipment, with Zumba, Yoga, steam and ice bath.",
+    "heroPhoto": "",
+    "branchPhoto": "",
+    "instagram": "https://www.instagram.com/aqubefitness_/",
+    "facebook": "",
+    "youtube": "",
+    "x": "",
+    "linkedin": "",
+    "telegram": "",
+    "maps": ""
+  },
+  "trainers": [
+    {
+      "id": "strength",
+      "name": "Strength Coach",
+      "specialty": "Strength & Muscle Gain",
+      "tag": "Strength",
+      "about": "",
+      "photo": ""
+    },
+    {
+      "id": "cardio",
+      "name": "Fat Loss Coach",
+      "specialty": "Cardio & Fat Loss",
+      "tag": "Cardio",
+      "about": "",
+      "photo": ""
+    },
+    {
+      "id": "zumba",
+      "name": "Zumba Instructor",
+      "specialty": "Zumba Batches",
+      "tag": "Zumba",
+      "about": "",
+      "photo": ""
+    },
+    {
+      "id": "yoga",
+      "name": "Yoga Instructor",
+      "specialty": "Yoga & Mobility",
+      "tag": "Yoga",
+      "about": "",
+      "photo": ""
+    }
+  ],
+  "branches": [
+    {
+      "id": "branch-2",
+      "open": false,
+      "name": "",
+      "note": "Location to be announced.",
+      "address": "",
+      "timings": "",
+      "phone": "",
+      "photo": ""
+    },
+    {
+      "id": "branch-3",
+      "open": false,
+      "name": "",
+      "note": "Second upcoming location.",
+      "address": "",
+      "timings": "",
+      "phone": "",
+      "photo": ""
+    }
+  ],
+  "plans": [
+    {
+      "id": "annual",
+      "name": "Annual",
+      "price": "₹14,999",
+      "per": "/ year",
+      "features": [
+        "4,000 sq. ft. training floor",
+        "Jerai Fitness + Reebok equipment",
+        "Zumba and Yoga batches",
+        "Steam and ice bath zone"
+      ],
+      "popular": true
+    },
+    {
+      "id": "couple",
+      "name": "Couple Annual",
+      "price": "₹29,999",
+      "per": "/ year for two",
+      "features": [
+        "One pass for two people",
+        "Jerai Fitness + Reebok equipment",
+        "Zumba and Yoga batches",
+        "Steam and ice bath zone"
+      ],
+      "popular": false
+    },
+    {
+      "id": "short",
+      "name": "Shorter Plans",
+      "price": "Ask us",
+      "per": "",
+      "features": [
+        "Ask about shorter memberships",
+        "Current offers",
+        "Personal training packages"
+      ],
+      "popular": false
+    }
+  ],
+  "classes": [
+    {
+      "id": "mon-1",
+      "day": "Mon",
+      "name": "Strength Foundations",
+      "time": "6:00 – 7:00 AM",
+      "trainer": "Strength Coach",
+      "level": "All levels"
+    },
+    {
+      "id": "mon-2",
+      "day": "Mon",
+      "name": "Zumba",
+      "time": "7:30 – 8:10 AM",
+      "trainer": "Zumba Instructor",
+      "level": "High intensity"
+    },
+    {
+      "id": "mon-3",
+      "day": "Mon",
+      "name": "Muscle Lab — Push",
+      "time": "6:00 – 7:00 PM",
+      "trainer": "Strength Coach",
+      "level": "Intermediate"
+    },
+    {
+      "id": "mon-4",
+      "day": "Mon",
+      "name": "Yoga & Mobility",
+      "time": "7:30 – 8:20 PM",
+      "trainer": "Yoga Instructor",
+      "level": "All levels"
+    },
+    {
+      "id": "tue-1",
+      "day": "Tue",
+      "name": "Zumba",
+      "time": "6:30 – 7:10 AM",
+      "trainer": "Zumba Instructor",
+      "level": "High intensity"
+    },
+    {
+      "id": "tue-2",
+      "day": "Tue",
+      "name": "Fat Loss Circuit",
+      "time": "7:30 – 8:15 AM",
+      "trainer": "Fat Loss Coach",
+      "level": "All levels"
+    },
+    {
+      "id": "tue-3",
+      "day": "Tue",
+      "name": "Strength — Pull Day",
+      "time": "6:00 – 7:00 PM",
+      "trainer": "Strength Coach",
+      "level": "Intermediate"
+    },
+    {
+      "id": "tue-4",
+      "day": "Tue",
+      "name": "Core & Conditioning",
+      "time": "7:15 – 7:55 PM",
+      "trainer": "Strength Coach",
+      "level": "All levels"
+    },
+    {
+      "id": "wed-1",
+      "day": "Wed",
+      "name": "Strength — Legs",
+      "time": "6:00 – 7:00 AM",
+      "trainer": "Strength Coach",
+      "level": "Intermediate"
+    },
+    {
+      "id": "wed-2",
+      "day": "Wed",
+      "name": "Yoga Flow",
+      "time": "7:30 – 8:20 AM",
+      "trainer": "Yoga Instructor",
+      "level": "All levels"
+    },
+    {
+      "id": "wed-3",
+      "day": "Wed",
+      "name": "Muscle Lab — Pull",
+      "time": "6:00 – 7:00 PM",
+      "trainer": "Strength Coach",
+      "level": "Intermediate"
+    },
+    {
+      "id": "wed-4",
+      "day": "Wed",
+      "name": "Zumba",
+      "time": "7:30 – 8:10 PM",
+      "trainer": "Zumba Instructor",
+      "level": "High intensity"
+    },
+    {
+      "id": "thu-1",
+      "day": "Thu",
+      "name": "Fat Loss Circuit",
+      "time": "6:30 – 7:15 AM",
+      "trainer": "Fat Loss Coach",
+      "level": "All levels"
+    },
+    {
+      "id": "thu-2",
+      "day": "Thu",
+      "name": "Mobility & Recovery",
+      "time": "7:30 – 8:10 AM",
+      "trainer": "Yoga Instructor",
+      "level": "All levels"
+    },
+    {
+      "id": "thu-3",
+      "day": "Thu",
+      "name": "Strength — Full Body",
+      "time": "6:00 – 7:00 PM",
+      "trainer": "Strength Coach",
+      "level": "All levels"
+    },
+    {
+      "id": "thu-4",
+      "day": "Thu",
+      "name": "Boxing Conditioning",
+      "time": "7:15 – 8:00 PM",
+      "trainer": "Strength Coach",
+      "level": "High intensity"
+    },
+    {
+      "id": "fri-1",
+      "day": "Fri",
+      "name": "Zumba",
+      "time": "6:00 – 6:40 AM",
+      "trainer": "Zumba Instructor",
+      "level": "High intensity"
+    },
+    {
+      "id": "fri-2",
+      "day": "Fri",
+      "name": "Muscle Lab — Legs",
+      "time": "7:00 – 8:00 AM",
+      "trainer": "Strength Coach",
+      "level": "Intermediate"
+    },
+    {
+      "id": "fri-3",
+      "day": "Fri",
+      "name": "Strength Foundations",
+      "time": "6:00 – 7:00 PM",
+      "trainer": "Strength Coach",
+      "level": "All levels"
+    },
+    {
+      "id": "fri-4",
+      "day": "Fri",
+      "name": "Yoga & Breathwork",
+      "time": "7:30 – 8:20 PM",
+      "trainer": "Yoga Instructor",
+      "level": "All levels"
+    },
+    {
+      "id": "sat-1",
+      "day": "Sat",
+      "name": "Zumba",
+      "time": "7:00 – 7:45 AM",
+      "trainer": "Zumba Instructor",
+      "level": "All levels"
+    },
+    {
+      "id": "sat-2",
+      "day": "Sat",
+      "name": "Open Gym + Coach Floor",
+      "time": "8:00 – 10:00 AM",
+      "trainer": "Strength Coach",
+      "level": "All levels"
+    },
+    {
+      "id": "sat-3",
+      "day": "Sat",
+      "name": "Muscle Lab — Arms",
+      "time": "5:00 – 6:00 PM",
+      "trainer": "Strength Coach",
+      "level": "Intermediate"
+    },
+    {
+      "id": "sat-4",
+      "day": "Sat",
+      "name": "Sunset Yoga",
+      "time": "6:30 – 7:20 PM",
+      "trainer": "Yoga Instructor",
+      "level": "All levels"
+    },
+    {
+      "id": "sun-1",
+      "day": "Sun",
+      "name": "Sunday Mobility",
+      "time": "8:00 – 8:50 AM",
+      "trainer": "Yoga Instructor",
+      "level": "All levels"
+    },
+    {
+      "id": "sun-2",
+      "day": "Sun",
+      "name": "Full-Body Conditioning",
+      "time": "9:30 – 10:15 AM",
+      "trainer": "Fat Loss Coach",
+      "level": "All levels"
+    },
+    {
+      "id": "sun-3",
+      "day": "Sun",
+      "name": "Open Gym + Coach Floor",
+      "time": "10:30 AM – 12:00 PM",
+      "trainer": "Strength Coach",
+      "level": "All levels"
+    }
+  ],
+  "faqs": [
+    {
+      "id": "faq-1",
+      "q": "Do I need experience to join?",
+      "a": "No. Beginners are welcome, and our certified trainers will help you get started."
+    },
+    {
+      "id": "faq-2",
+      "q": "Where is the gym?",
+      "a": "{address}."
+    },
+    {
+      "id": "faq-3",
+      "q": "What facilities do you have?",
+      "a": "A 4,000 sq. ft. floor with Jerai Fitness and Reebok equipment, a steam and ice bath recovery zone, and a studio for Zumba and Yoga batches."
+    },
+    {
+      "id": "faq-4",
+      "q": "What should I bring for my first session?",
+      "a": "Workout clothes, clean sports shoes, a water bottle and a towel."
+    },
+    {
+      "id": "faq-5",
+      "q": "Is there a free trial?",
+      "a": "Yes. We offer 3 free personal training trial sessions. Fill in the form above or message us on WhatsApp."
+    }
+  ],
+  "reels": [
+    {
+      "id": "reel-1",
+      "title": "Discipline and consistency",
+      "date": "25 Dec 2026",
+      "text": "A push to start your fitness journey and stick with it.",
+      "url": "https://www.instagram.com/aqubefitness_/reel/DhZzSWnKNZQ/"
+    },
+    {
+      "id": "reel-2",
+      "title": "Never skip leg day",
+      "date": "23 Dec 2026",
+      "text": "Leg training on the new 4,000 sq. ft. floor.",
+      "url": "https://www.instagram.com/aqubefitness_/reel/DhSvvzuObWz/"
+    },
+    {
+      "id": "reel-3",
+      "title": "First look at the gym",
+      "date": "12 Dec 2026",
+      "text": "A sneak peek of the space before opening day.",
+      "url": "https://www.instagram.com/aqubefitness_/reel/Dg2YrwkIXW1/"
+    }
+  ]
+}
