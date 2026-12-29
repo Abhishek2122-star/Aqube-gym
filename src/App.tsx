@@ -1,14 +1,21 @@
 import { photos } from './photos';
-import { useMemo, useState } from 'react';
-import { Dumbbell, Phone, MessageCircle, Clock, MapPin, Star, ArrowRight, ArrowUpRight, Check, ChevronDown, Flame, HeartPulse, Zap, Users, Trophy, CalendarDays, Menu, X, Sparkles, Target, Activity, ShieldCheck } from 'lucide-react';
+import { FaWhatsapp } from 'react-icons/fa6';
+import { useMemo, useState, type FormEvent } from 'react';
+import { Dumbbell, Phone, MessageCircle, Clock, MapPin, Star, ArrowRight, ArrowUpRight, Check, ChevronDown, Flame, HeartPulse, Zap, Users, Trophy, CalendarDays, Menu, X, Sparkles, Target, ShieldCheck } from 'lucide-react';
 
 import { useContent, sendEnquiry, hasServer, type SendResult } from './content';
 import { SocialLinks } from './SocialLinks';
 import { DAYS } from '../shared/schema.mjs';
+import { Dumbbell as Dumbbell3D } from './Dumbbell';
+import { Cube } from './Cube';
+import { useActiveSection, useGlow, useReveal, useTilt } from './effects';
 import logoImg from './assets/aqube-logo.webp';
 
 const { heroImg, freeWeightsImg, cardioImg, ptImg, yogaImg, battleRopesImg } = photos;
 const { freeWeightsImg: tourDefaultImg, freeWeightsImg: tourFreeWeightsImg, cardioImg: tourCardioImg, battleRopesImg: tourStrengthImg, yogaImg: tourYogaImg, ptImg: tourPtImg } = photos;
+
+const MENU = ['Home', 'Programs', 'Trainers', 'Membership', 'Schedule', 'Reels', 'Branches', 'Franchise', 'Contact'];
+const MENU_IDS = MENU.map((l) => l.toLowerCase());
 
 const FACILITIES = [
   { icon: <Dumbbell size={20} />, title: 'Jerai Fitness + Reebok', text: 'Commercial strength and cardio equipment, dumbbell racks and strength stations.' },
@@ -212,12 +219,18 @@ export default function App() {
   const [sending, setSending] = useState(false);
   const [botField, setBotField] = useState('');
   const [menuOpen, setMenuOpen] = useState(false);
+  const active = useActiveSection(MENU_IDS);
+  useTilt();
+  useGlow();
+  useReveal();
   const [trialName, setTrialName] = useState('');
   const [trialMobile, setTrialMobile] = useState('');
   const [trialGoal, setTrialGoal] = useState('Fat Loss');
   const [trialSlot, setTrialSlot] = useState('6:00 – 8:00 AM');
+  const [asking, setAsking] = useState(false); // the form sends a question instead of a trial booking
+  const [question, setQuestion] = useState('');
   const [trialError, setTrialError] = useState('');
-  const [trialBooked, setTrialBooked] = useState<null | { name: string; mobile: string; goal: string; slot: string; trainer: string; plan: string; result: SendResult }>(null);
+  const [trialBooked, setTrialBooked] = useState<null | { name: string; mobile: string; goal: string; slot: string; trainer: string; plan: string; question: string; result: SendResult }>(null);
 
   const [selectedProgram, setSelectedProgram] = useState<string | null>(null);
   const [selectedTrainer, setSelectedTrainer] = useState('');
@@ -232,11 +245,9 @@ export default function App() {
 
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [showDirections, setShowDirections] = useState(false);
-  const [notifyFor, setNotifyFor] = useState<string | null>(null);
-  const [notifyName, setNotifyName] = useState('');
-  const [notifyMobile, setNotifyMobile] = useState('');
-  const [notifyError, setNotifyError] = useState('');
-  const [notifyDone, setNotifyDone] = useState<string | null>(null);
+  const [fran, setFran] = useState({ name: '', mobile: '', area: '' });
+  const [franError, setFranError] = useState('');
+  const [franDone, setFranDone] = useState(false);
 
   const [plannerGoal, setPlannerGoal] = useState('Fat Loss');
   const [plannerExperience, setPlannerExperience] = useState('Beginner');
@@ -253,37 +264,44 @@ export default function App() {
   const [dietPlan, setDietPlan] = useState<DietPlan | null>(null);
 
   const scrollToId = (id: string) => {
-    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
+    if (id === 'trial') setAsking(false);
+    document.getElementById(id)?.scrollIntoView();
     setMenuOpen(false);
   };
 
+  const askFranchise = (area: string) => {
+    setFran((f) => ({ ...f, area: area || f.area }));
+    setFranDone(false);
+    scrollToId('franchise');
+  };
+
   // Free WhatsApp: opens a chat with the gym, message already written. The visitor presses send.
-  const trialLink = (t: { name: string; mobile: string; goal: string; slot: string; trainer: string; plan: string }) =>
-    wa(`Hi AQube Fitness, I would like a free trial.\nName: ${t.name}\nMobile: ${t.mobile}\nGoal: ${t.goal}\nPreferred time: ${t.slot}${t.trainer ? `\nTrainer: ${t.trainer}` : ''}${t.plan ? `\nPlan: ${t.plan}` : ''}`);
-  const branchLink = (branch: string) => wa(`Hi AQube Fitness, please tell me when your ${branch ? `${branch} branch` : 'new branch'} opens.\nName: ${notifyName.trim()}\nMobile: ${notifyMobile.trim()}`);
+  const trialLink = (t: { name: string; mobile: string; goal: string; slot: string; trainer: string; plan: string; question: string }) =>
+    wa(`Hi AQube Fitness, ${t.question ? 'I have a question' : 'I would like a free trial'}.\nName: ${t.name}\nMobile: ${t.mobile}${t.question ? `\nQuestion: ${t.question}` : `\nGoal: ${t.goal}\nPreferred time: ${t.slot}`}${t.trainer ? `\nTrainer: ${t.trainer}` : ''}${t.plan ? `\nPlan: ${t.plan}` : ''}`);
 
   const submitTrial = async () => {
     setTrialError('');
     if (!trialName.trim() || !trialMobile.trim()) { setTrialError('Please add your name and mobile number.'); return; }
     if (trialMobile.replace(/\D/g, '').length < 10) { setTrialError('Please enter a valid 10-digit mobile number.'); return; }
-    const details = { name: trialName.trim(), mobile: trialMobile.trim(), goal: trialGoal, slot: trialSlot, trainer: selectedTrainer, plan: selectedPlan };
+    if (asking && !question.trim()) { setTrialError('Please write your question.'); return; }
+    const details = { name: trialName.trim(), mobile: trialMobile.trim(), goal: asking ? '' : trialGoal, slot: asking ? '' : trialSlot, trainer: selectedTrainer, plan: selectedPlan, question: asking ? question.trim() : '' };
     window.open(trialLink(details), '_blank', 'noopener'); // before any waiting, or the browser blocks it
     setSending(true);
-    try { setTrialBooked({ ...details, result: await sendEnquiry({ kind: 'trial', website: botField, ...details }) }); }
+    try { setTrialBooked({ ...details, result: await sendEnquiry({ kind: asking ? 'question' : 'trial', website: botField, ...details }) }); }
     catch (e) { setTrialError((e as Error).message); }
     finally { setSending(false); }
   };
 
-  const submitNotify = async (id: string, branch: string) => {
-    setNotifyError('');
-    if (!notifyName.trim() || !notifyMobile.trim()) { setNotifyError('Please add your name and mobile number.'); return; }
-    window.open(branchLink(branch), '_blank', 'noopener');
+  const franchiseLink = () => wa(`Hi AQube Fitness, I am interested in opening an AQube franchise.\nName: ${fran.name.trim()}\nMobile: ${fran.mobile.trim()}\nArea: ${fran.area.trim()}`);
+  const submitFranchise = async (e: FormEvent) => {
+    e.preventDefault();
+    setFranError('');
+    if (!fran.name.trim() || !fran.area.trim()) { setFranError('Please add your name and area.'); return; }
+    if (fran.mobile.replace(/\D/g, '').length < 10) { setFranError('Please enter a valid 10-digit mobile number.'); return; }
+    window.open(franchiseLink(), '_blank', 'noopener');
     setSending(true);
-    try {
-      await sendEnquiry({ kind: 'branch', name: notifyName.trim(), mobile: notifyMobile.trim(), branch: branch || 'Any new branch' });
-      setNotifyDone(id);
-      setNotifyFor(null);
-    } catch (e) { setNotifyError((e as Error).message); }
+    try { await sendEnquiry({ kind: 'franchise', name: fran.name.trim(), mobile: fran.mobile.trim(), area: fran.area.trim() }); setFranDone(true); }
+    catch (x) { setFranError((x as Error).message); }
     finally { setSending(false); }
   };
 
@@ -305,28 +323,28 @@ export default function App() {
   const dayClasses = CLASSES.filter((c) => c.day === day);
 
   return (
-    <div data-safe-area-inset-root className="min-h-screen bg-[var(--bg)] text-white overflow-x-clip" style={{ boxSizing: 'border-box', paddingTop: 'var(--safe-area-inset-top)' }}>
+    <div data-safe-area-inset-root className="min-h-screen bg-[var(--bg)] text-white overflow-x-clip" style={{ boxSizing: 'border-box', paddingTop: 'env(safe-area-inset-top, 0px)' }}>
       {/* TOP NAV */}
-      <header data-safe-area-sticky-top className="sticky z-40 bg-[#0a0a0a]/95 backdrop-blur border-b border-[#222]" style={{ top: 'var(--safe-area-inset-top)' }}>
+      <header data-safe-area-sticky-top className="sticky z-40 bg-[#0a0a0a]/95 backdrop-blur border-b border-[#222]" style={{ top: 'env(safe-area-inset-top, 0px)' }}>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-[64px] flex items-center justify-between gap-3">
           <button onClick={() => scrollToId('home')} className="flex items-center gap-2 shrink-0 text-left">
             <img src={logoImg} alt="AQube Fitness" className="h-[52px] w-auto mix-blend-lighten" />
           </button>
           <nav className="hidden lg:flex items-center gap-5 text-[13px] font-semibold text-white/80">
-            {['Home', 'Programs', 'Trainers', 'Membership', 'Schedule', 'Reels', 'Branches', 'Contact'].map((l) => (
-              <a key={l} href={`#${l.toLowerCase()}`} onClick={(e) => { e.preventDefault(); scrollToId(l.toLowerCase()); }} className="hover:text-[var(--accent)] transition-colors">{l}</a>
+            {MENU.map((l) => (
+              <a key={l} href={`#${l.toLowerCase()}`} onClick={(e) => { e.preventDefault(); scrollToId(l.toLowerCase()); }} aria-current={active === l.toLowerCase() ? 'true' : undefined} className={`py-1.5 border-b-2 transition-colors hover:text-[var(--accent)] ${active === l.toLowerCase() ? 'text-[var(--accent)] border-[var(--accent)]' : 'border-transparent'}`}>{l}</a>
             ))}
           </nav>
           <div className="flex items-center gap-2">
             <button onClick={() => scrollToId('trial')} className="hidden sm:inline-flex bg-[var(--accent)] text-black font-bold text-[13px] px-4 py-2.5 rounded-full hover:bg-white transition-colors">Book Free Trial</button>
-            <button onClick={() => setMenuOpen(!menuOpen)} className="lg:hidden w-10 h-10 rounded-full border border-[#333] flex items-center justify-center" aria-label="Toggle menu">{menuOpen ? <X size={20} /> : <Menu size={20} />}</button>
+            <button onClick={() => setMenuOpen(!menuOpen)} className="lg:hidden w-10 h-10 rounded-full border border-[#333] flex items-center justify-center" aria-label="Toggle menu" aria-expanded={menuOpen}>{menuOpen ? <X size={20} /> : <Menu size={20} />}</button>
           </div>
         </div>
         {menuOpen && (
-          <div className="lg:hidden border-t border-[#222] px-4 py-3 bg-[#0f0f0f]">
+          <div className="lg:hidden absolute inset-x-0 top-full border-y border-[#222] px-4 py-3 bg-[#0f0f0f] shadow-2xl">
             <div className="grid grid-cols-2 gap-2">
-              {['Home', 'Programs', 'Trainers', 'Membership', 'Schedule', 'Reels', 'Branches', 'Contact'].map((l) => (
-                <button key={l} onClick={() => scrollToId(l.toLowerCase())} className="text-left px-3 py-2.5 rounded-lg bg-[#181818] text-sm font-semibold">{l}</button>
+              {MENU.map((l) => (
+                <button key={l} onClick={() => scrollToId(l.toLowerCase())} className={`text-left px-3 py-2.5 rounded-lg text-sm font-semibold ${active === l.toLowerCase() ? 'bg-[var(--accent)] text-black' : 'bg-[#181818]'}`}>{l}</button>
               ))}
             </div>
             <button onClick={() => scrollToId('trial')} className="mt-3 w-full bg-[var(--accent)] text-black font-bold py-3 rounded-full">Book Free Trial</button>
@@ -349,7 +367,8 @@ export default function App() {
             <h1 className="font-display font-bold leading-[0.92] text-[clamp(56px,13vw,118px)]">
               STRONGER<br /><span className="text-outline">EVERY</span> DAY<span className="lime-dot">.</span>
             </h1>
-            <p className="mt-5 max-w-xl text-[15px] sm:text-lg text-white/80 leading-relaxed">{settings.intro}</p>
+            <Dumbbell3D className="h-[190px] -mx-4 mt-2 sm:h-[260px] lg:absolute lg:z-10 lg:mx-0 lg:mt-0 lg:right-0 lg:top-4 lg:w-[45%] xl:w-[54%] lg:h-[500px]" />
+            <p className="mt-5 max-w-xl lg:max-w-[42%] text-[15px] sm:text-lg text-white/80 leading-relaxed">{settings.intro}</p>
             <div className="mt-7 flex flex-wrap gap-3">
               <button onClick={() => scrollToId('trial')} className="bg-[var(--accent)] text-black font-bold px-6 py-3.5 rounded-full inline-flex items-center gap-2 hover:bg-white transition-colors">Book Free Trial <ArrowRight size={18} /></button>
               <button onClick={() => scrollToId('programs')} className="border border-white/40 bg-black/30 font-bold px-6 py-3.5 rounded-full hover:border-[var(--accent)] hover:text-[var(--accent)] transition-colors">Explore Programs</button>
@@ -367,7 +386,7 @@ export default function App() {
 
             <div className="mt-6 grid sm:grid-cols-3 gap-3">
               {[{ icon: <Target size={18} />, t: 'Plan built for your goal', d: 'Fat loss, muscle gain or strength.' }, { icon: <Users size={18} />, t: 'Certified trainers', d: 'Get help with your form, your plan and your progress.' }, { icon: <ShieldCheck size={18} />, t: 'Train, then recover', d: 'Steam and ice bath in the same gym.' }].map((c) => (
-                <div key={c.t} className="bg-[#151515]/90 border border-[#262626] rounded-2xl p-4 flex gap-3">
+                <div key={c.t} className="tilt glow bg-[#151515]/90 border border-[#262626] rounded-2xl p-4 flex gap-3">
                   <span className="w-9 h-9 shrink-0 rounded-full bg-[var(--accent)]/15 text-[var(--accent)] flex items-center justify-center">{c.icon}</span>
                   <div><div className="font-bold text-sm">{c.t}</div><div className="text-[13px] text-white/65 mt-1 leading-relaxed">{c.d}</div></div>
                 </div>
@@ -376,6 +395,8 @@ export default function App() {
           </div>
           <div className="h-2 diagonal relative" />
         </section>
+
+        <div className="strip" aria-hidden="true"><div className="font-display">{[0, 1].map((n) => ['Strength', 'Cardio', 'Zumba', 'Yoga', 'Personal training', 'Steam', 'Ice bath', '4,000 sq. ft.', 'Hadapsar, Pune'].map((t) => <span key={t + n}>{t}</span>))}</div></div>
 
         {/* FREE TRIAL */}
         <section id="trial" className="max-w-7xl mx-auto px-4 sm:px-6 py-12 sm:py-16">
@@ -405,12 +426,14 @@ export default function App() {
                 <div>
                   <div className="w-12 h-12 rounded-full bg-[var(--accent)] text-black flex items-center justify-center"><Check size={26} strokeWidth={3} /></div>
                   <h3 className="font-display text-3xl font-bold mt-4">Press send in WhatsApp.</h3>
-                  <p className="text-white/65 text-sm mt-2 leading-relaxed">Thanks, {trialBooked.name}. {trialBooked.result === 'saved' ? 'The gym has your details too. ' : ''}Your message is ready in WhatsApp. Press send there and the gym will confirm your slot.</p>
+                  <p className="text-white/65 text-sm mt-2 leading-relaxed">Thanks, {trialBooked.name}. {trialBooked.result === 'saved' ? 'The gym has your details too. ' : ''}Your message is ready in WhatsApp. Press send there and the gym will {trialBooked.question ? 'reply to your question' : 'confirm your slot'}.</p>
                   <div className="mt-5 bg-[#0f0f0f] border border-[#2a2a2a] rounded-2xl p-4 space-y-2.5 text-sm">
                     <div className="flex justify-between gap-3"><span className="text-white/55">Name</span><span className="font-semibold text-right [overflow-wrap:anywhere]">{trialBooked.name}</span></div>
                     <div className="flex justify-between gap-3"><span className="text-white/55">Mobile</span><span className="font-semibold">{trialBooked.mobile}</span></div>
-                    <div className="flex justify-between gap-3"><span className="text-white/55">Goal</span><span className="font-semibold">{trialBooked.goal}</span></div>
-                    <div className="flex justify-between gap-3"><span className="text-white/55">Preferred time</span><span className="font-semibold text-right">{trialBooked.slot}</span></div>
+                    {trialBooked.question ? <div><span className="text-white/55">Question</span><p className="font-semibold mt-1 [overflow-wrap:anywhere]">{trialBooked.question}</p></div> : <>
+                      <div className="flex justify-between gap-3"><span className="text-white/55">Goal</span><span className="font-semibold">{trialBooked.goal}</span></div>
+                      <div className="flex justify-between gap-3"><span className="text-white/55">Preferred time</span><span className="font-semibold text-right">{trialBooked.slot}</span></div>
+                    </>}
                     {trialBooked.trainer && <div className="flex justify-between gap-3"><span className="text-white/55">Trainer</span><span className="font-semibold">{trialBooked.trainer}</span></div>}
                     {trialBooked.plan && <div className="flex justify-between gap-3"><span className="text-white/55">Plan interest</span><span className="font-semibold">{trialBooked.plan}</span></div>}
                     <div className="flex justify-between gap-3"><span className="text-white/55">Branch</span><span className="font-semibold text-right">AQube Fitness, Hadapsar</span></div>
@@ -420,19 +443,22 @@ export default function App() {
                 </div>
               ) : (
                 <>
-                  <h3 className="font-display text-2xl font-bold">BOOK YOUR FREE TRIAL</h3>
+                  <div className="grid grid-cols-2 gap-1.5 p-1.5 mb-6 rounded-2xl bg-[#0a0a0a] border border-[#2d2d2d]">
+                    {([[false, 'Book free trial'], [true, 'Ask a question']] as const).map(([v, t]) => <button key={t} type="button" aria-pressed={asking === v} onClick={() => { setAsking(v); setTrialError(''); }} className={`py-3 rounded-xl font-bold text-sm transition-colors ${asking === v ? 'bg-[var(--accent)] text-black' : 'text-white/75 hover:text-white'}`}>{t}</button>)}
+                  </div>
+                  <h3 className="font-display text-2xl font-bold">{asking ? 'ASK US ANYTHING' : 'BOOK YOUR FREE TRIAL'}</h3>
                   <p className="text-white/55 text-[13px] mt-1">Takes less than a minute.</p>
                   <div className="mt-5 space-y-3.5">
                     <div><label className="text-xs font-bold tracking-wide text-white/70" htmlFor="trial-name">NAME</label><input id="trial-name" value={trialName} onChange={(e) => setTrialName(e.target.value)} placeholder="Your full name" className="mt-1.5 w-full bg-[#0f0f0f] border border-[#2d2d2d] rounded-xl px-4 py-3 text-sm placeholder:text-white/30" /></div>
                     <div><label className="text-xs font-bold tracking-wide text-white/70" htmlFor="trial-mobile">MOBILE</label><input id="trial-mobile" value={trialMobile} onChange={(e) => setTrialMobile(e.target.value)} placeholder="10-digit mobile number" inputMode="tel" className="mt-1.5 w-full bg-[#0f0f0f] border border-[#2d2d2d] rounded-xl px-4 py-3 text-sm placeholder:text-white/30" /></div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    {asking ? <div><label className="text-xs font-bold tracking-wide text-white/70" htmlFor="trial-question">YOUR QUESTION</label><textarea id="trial-question" rows={4} maxLength={500} value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="Fees, timings, classes or anything else" className="mt-1.5 w-full bg-[#0f0f0f] border border-[#2d2d2d] rounded-xl px-4 py-3 text-sm placeholder:text-white/50" /></div> : <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                       <div><label className="text-xs font-bold tracking-wide text-white/70" htmlFor="trial-goal">GOAL</label><select id="trial-goal" value={trialGoal} onChange={(e) => setTrialGoal(e.target.value)} className="mt-1.5 w-full bg-[#0f0f0f] border border-[#2d2d2d] rounded-xl px-3 py-3 text-sm"><option>Fat Loss</option><option>Muscle Gain</option><option>General Fitness</option><option>Strength</option></select></div>
                       <div><label className="text-xs font-bold tracking-wide text-white/70" htmlFor="trial-slot">PREFERRED TIME SLOT</label><select id="trial-slot" value={trialSlot} onChange={(e) => setTrialSlot(e.target.value)} className="mt-1.5 w-full bg-[#0f0f0f] border border-[#2d2d2d] rounded-xl px-3 py-3 text-sm"><option>6:00 – 8:00 AM</option><option>8:00 – 10:00 AM</option><option>4:00 – 6:00 PM</option><option>6:00 – 8:00 PM</option><option>8:00 – 10:00 PM</option></select></div>
-                    </div>
+                    </div>}
                     {trialError && <p className="text-sm text-[#ff8a8a] bg-[#2a1111] border border-[#4a1f1f] rounded-xl px-3 py-2.5">{trialError}</p>}
                     <input value={botField} onChange={(e) => setBotField(e.target.value)} name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" />
-                    <button onClick={submitTrial} disabled={sending} className="w-full bg-[var(--accent)] text-black font-bold py-3.5 rounded-full disabled:opacity-60">{sending ? 'Sending…' : 'Submit — Book Free Trial'}</button>
-                    <p className="text-[11px] text-white/40 text-center">By submitting, you agree to be contacted about your trial.</p>
+                    <button onClick={submitTrial} disabled={sending} className="w-full bg-[var(--accent)] text-black font-bold py-3.5 rounded-full disabled:opacity-60">{sending ? 'Sending…' : asking ? 'Send Question' : 'Submit — Book Free Trial'}</button>
+                    <p className="text-[11px] text-white/40 text-center">By submitting, you agree to be contacted about your {asking ? 'question' : 'trial'}.</p>
                   </div>
                 </>
               )}
@@ -449,7 +475,7 @@ export default function App() {
             </div>
             <div className="mt-8 grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {PROGRAMS.map((p) => (
-                <article key={p.id} className={`bg-gradient-to-br ${p.gradient} border border-[#2a2a2a] rounded-3xl overflow-hidden flex flex-col`}>
+                <article key={p.id} className={`tilt glow bg-gradient-to-br ${p.gradient} border border-[#2a2a2a] rounded-3xl overflow-hidden flex flex-col`}>
                   <div className="relative h-[170px] overflow-hidden">
                     <img src={p.image} alt={p.imageAlt} className="gold-photo h-full w-full object-cover" />
                     <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/10 to-transparent" />
@@ -579,7 +605,7 @@ export default function App() {
               </div>
               <div className="grid sm:grid-cols-2 gap-4">
                 {TRAINERS.map((t) => (
-                  <article key={t.id} className="bg-[#151515] border border-[#262626] rounded-3xl overflow-hidden flex flex-col">
+                  <article key={t.id} className="tilt glow bg-[#151515] border border-[#262626] rounded-3xl overflow-hidden flex flex-col">
                     {t.photo && <img src={t.photo} alt={t.name} loading="lazy" className="h-[260px] w-full object-cover object-top" />}
                     {!t.photo && <div className="h-[92px] bg-gradient-to-br from-[#3a2c00] via-[#1a1a1a] to-[#0f0f0f] flex items-end justify-between p-4">
                       <span className="font-display text-[44px] leading-none font-bold text-white/90">{initials(t.name)}</span>
@@ -605,7 +631,7 @@ export default function App() {
           <div className="text-center max-w-2xl mx-auto"><div className="text-[11px] font-black tracking-[0.2em] text-[var(--accent)]">MEMBERSHIP</div><h2 className="font-display text-[clamp(36px,8vw,56px)] font-bold leading-[0.95] mt-3">SIMPLE PRICING.<br />SERIOUS TRAINING.</h2><p className="text-white/60 text-sm sm:text-base mt-4">Regular prices as announced by the gym. Message us for current offers.</p></div>
           <div className="mt-8 grid md:grid-cols-3 gap-4">
             {PLANS.map((p) => (
-              <article key={p.id} className={`relative rounded-3xl p-5 border flex flex-col ${p.popular ? 'bg-[var(--accent)] text-black border-[var(--accent)]' : 'bg-[#141414] border-[#262626]'}`}>
+              <article key={p.id} className={`tilt glow relative rounded-3xl p-5 border flex flex-col ${p.popular ? 'bg-[var(--accent)] text-black border-[var(--accent)]' : 'bg-[#141414] border-[#262626]'}`}>
                 {p.popular && <span className="absolute -top-3 left-1/2 -translate-x-1/2 bg-black text-[var(--accent)] text-[10px] font-black tracking-widest px-3 py-1.5 rounded-full whitespace-nowrap">RECOMMENDED</span>}
                 <h3 className="font-display text-lg font-bold tracking-wide">{p.name.toUpperCase()}</h3>
                 <div className="mt-4 flex items-end gap-1"><span className="font-display text-[38px] leading-none font-bold">{p.price}</span><span className={`text-xs font-semibold ${p.popular ? 'text-black/60' : 'text-white/50'}`}>{p.per}</span></div>
@@ -652,7 +678,7 @@ export default function App() {
           </div>
           <div className="mt-4 grid md:grid-cols-3 gap-4">
             {REELS.map((v) => (
-              <a key={v.id} href={v.url} target="_blank" rel="noopener" className="bg-[#141414] border border-[#262626] rounded-3xl p-5 flex flex-col hover:border-[var(--accent)] transition-colors">
+              <a key={v.id} href={v.url} target="_blank" rel="noopener" className="tilt glow bg-[#141414] border border-[#262626] rounded-3xl p-5 flex flex-col hover:border-[var(--accent)] transition-colors">
                 <span className="text-xs font-semibold text-white/60">{v.date}</span>
                 <h3 className="font-display text-xl font-bold mt-2">{v.title}</h3>
                 <p className="text-sm text-white/65 leading-relaxed mt-2 flex-1">{v.text}</p>
@@ -736,7 +762,7 @@ export default function App() {
 
             <div className="mt-8 grid lg:grid-cols-3 gap-4">
               {/* MAIN BRANCH */}
-              <article className="lg:col-span-1 bg-[var(--accent)] text-black rounded-[24px] overflow-hidden flex flex-col relative">
+              <article className="tilt glow lg:col-span-1 bg-[var(--accent)] text-black rounded-[24px] overflow-hidden flex flex-col relative">
                 <div className="relative h-[170px] overflow-hidden">
                   <img src={settings.branchPhoto || heroImg} alt="AQube Fitness gym floor" className={`${settings.branchPhoto ? '' : 'gold-photo'} h-full w-full object-cover`} />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/55 to-transparent" />
@@ -763,7 +789,7 @@ export default function App() {
 
               {/* FRANCHISE CARDS: edited in the admin panel */}
               {FRANCHISES.map((b) => b.open ? (
-                <article key={b.id} className="rounded-[24px] border-2 border-[var(--accent)] bg-[#141414] p-5 sm:p-6 flex flex-col">
+                <article key={b.id} className="tilt glow rounded-[24px] border-2 border-[var(--accent)] bg-[#141414] p-5 sm:p-6 flex flex-col">
                   {b.photo && <img src={b.photo} alt={`AQube Fitness ${b.name}`} loading="lazy" className="h-[150px] w-full object-cover rounded-2xl mb-5" />}
                   <span className="self-start bg-[var(--accent)] text-black text-[10px] font-black tracking-widest px-3 py-1.5 rounded-full">NOW OPEN</span>
                   <h3 className="font-display text-[28px] leading-[0.95] font-bold mt-5">AQUBE FITNESS<br />— {b.name.toUpperCase()}</h3>
@@ -780,27 +806,46 @@ export default function App() {
                   <a href={mapLink(b.address)} target="_blank" rel="noopener" className="mt-2.5 border border-white/25 text-center font-bold text-sm py-3 rounded-full">Get Directions</a>
                 </article>
               ) : (
-              <article key={b.id} className="rounded-[24px] border-2 border-dashed border-[#3a3a3a] bg-[#121212] p-5 sm:p-6 flex flex-col">
+              <article key={b.id} className="tilt glow rounded-[24px] border-2 border-dashed border-[#3a3a3a] bg-[#121212] p-5 sm:p-6 flex flex-col">
                 <span className="self-start bg-white/10 text-white/80 text-[10px] font-black tracking-widest px-3 py-1.5 rounded-full">COMING SOON</span>
                 <h3 className="font-display text-[26px] font-bold leading-tight mt-5">{b.name ? b.name.toUpperCase() : 'NEW BRANCH'}<br />— COMING SOON</h3>
                 <p className="text-sm text-white/60 leading-relaxed mt-3 flex-1">Future branches will appear here. Same training quality, new location.</p>
                 <p className="text-xs text-white/45 mt-3">{b.note}</p>
-                {notifyDone === b.id ? (
-                  <a href={branchLink(b.name)} target="_blank" rel="noopener" className="mt-5 bg-[var(--accent)]/10 border border-[var(--accent)]/30 text-[var(--accent)] text-sm font-bold px-4 py-3 rounded-xl block">Press send in WhatsApp to join the list. Not open? Tap here.</a>
-                ) : notifyFor === b.id ? (
-                  <div className="mt-5 space-y-2.5">
-                    <input value={notifyName} onChange={(e) => setNotifyName(e.target.value)} placeholder="Your name" className="w-full bg-[#0f0f0f] border border-[#2d2d2d] rounded-xl px-4 py-3 text-sm" />
-                    <input value={notifyMobile} onChange={(e) => setNotifyMobile(e.target.value)} placeholder="Mobile number" inputMode="tel" className="w-full bg-[#0f0f0f] border border-[#2d2d2d] rounded-xl px-4 py-3 text-sm" />
-                    {notifyError && <p className="text-sm text-[#ff8a8a]">{notifyError}</p>}
-                    <div className="flex gap-2"><button disabled={sending} onClick={() => submitNotify(b.id, b.name)} className="flex-1 bg-[var(--accent)] text-black font-bold py-3 rounded-full text-sm disabled:opacity-60">Confirm — Notify Me</button><button onClick={() => setNotifyFor(null)} className="px-4 border border-white/25 rounded-full text-sm font-bold">Cancel</button></div>
-                  </div>
-                ) : (
-                  <button onClick={() => { setNotifyFor(b.id); setNotifyError(''); }} className="mt-5 w-full border border-white/25 font-bold py-3.5 rounded-full hover:bg-[var(--accent)] hover:text-black hover:border-[var(--accent)] transition-colors">Notify Me</button>
-                )}
+                <button onClick={() => askFranchise(b.name)} className="mt-5 w-full border border-white/25 font-bold py-3.5 rounded-full hover:bg-[var(--accent)] hover:text-black hover:border-[var(--accent)] transition-colors">Ask About This Franchise</button>
               </article>
               ))}
             </div>
             <p className="mt-5 text-center text-sm text-white/60 flex items-center justify-center gap-2 flex-wrap"><Sparkles size={15} className="text-[var(--accent)]" /> More branches launching soon — this page is built to grow with us.</p>
+          </div>
+        </section>
+
+        {/* FRANCHISE */}
+        <section id="franchise" className="relative overflow-hidden py-12 sm:py-20">
+          <div className="absolute inset-0 hero-grid opacity-60" />
+          <div className="relative max-w-7xl mx-auto px-4 sm:px-6 grid lg:grid-cols-2 gap-6 lg:gap-14 items-center">
+            <div>
+              <h2 className="font-display text-[clamp(44px,9vw,84px)] font-bold leading-[0.95]">OWN AN<br /><span className="text-[var(--accent)]">AQUBE.</span></h2>
+              <p className="mt-5 max-w-lg text-white/75 sm:text-lg leading-relaxed">Bring AQube Fitness to your area. Tell us where, and our team will talk to you about the location, the space and the next steps.</p>
+              <Cube />
+            </div>
+            <div className="bg-[#141414] border border-[#2d2d2d] rounded-3xl p-5 sm:p-8">
+              <h3 className="font-display text-2xl sm:text-3xl font-bold">Ask about a franchise</h3>
+              {franDone ? (
+                <div className="mt-5" role="status">
+                  <p className="text-white/80 leading-relaxed">Thank you, {fran.name.trim()}. Your message is ready in WhatsApp. Press send there so our team can reply.</p>
+                  <a href={franchiseLink()} target="_blank" rel="noopener" className="mt-5 inline-flex items-center gap-2 bg-[var(--accent)] text-black font-bold px-6 py-3.5 rounded-full"><MessageCircle size={18} /> Open WhatsApp</a>
+                </div>
+              ) : (
+                <form className="mt-6 space-y-4" onSubmit={submitFranchise} noValidate>
+                  {([['name', 'Your name', 'name', 'text'], ['mobile', 'Mobile number', 'tel', 'tel'], ['area', 'Area or city for the gym', 'off', 'text']] as const).map(([k, label, auto, type]) => (
+                    <div key={k}><label htmlFor={`fran-${k}`} className="text-sm font-semibold text-white/80">{label}</label><input id={`fran-${k}`} type={type} autoComplete={auto} value={fran[k]} onChange={(e) => setFran({ ...fran, [k]: e.target.value })} className="mt-1.5 w-full bg-[#0f0f0f] border border-[#3a3a3a] rounded-xl px-4 py-3.5" /></div>
+                  ))}
+                  {franError && <p role="alert" className="text-sm text-[#ff8a8a]">{franError}</p>}
+                  <button disabled={sending} className="w-full bg-[var(--accent)] text-black font-bold py-4 rounded-full hover:bg-white transition-colors disabled:opacity-60">Send franchise enquiry</button>
+                  <p className="text-sm text-white/60">Opens WhatsApp with your message ready to send.</p>
+                </form>
+              )}
+            </div>
           </div>
         </section>
 
@@ -846,7 +891,7 @@ export default function App() {
             <h2 className="font-display text-[clamp(36px,8vw,56px)] font-bold leading-[0.95] mt-3">TRAIN HARD.<br />RECOVER BETTER.</h2>
             <div className="mt-8 grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
               {FACILITIES.map((f) => (
-                <article key={f.title} className="bg-[#151515] border border-[#262626] rounded-3xl p-5">
+                <article key={f.title} className="tilt glow bg-[#151515] border border-[#262626] rounded-3xl p-5">
                   <span className="w-11 h-11 rounded-full bg-[var(--accent)] text-black flex items-center justify-center">{f.icon}</span>
                   <h3 className="font-display text-xl font-bold mt-5">{f.title}</h3>
                   <p className="text-sm leading-relaxed text-white/70 mt-2">{f.text}</p>
@@ -915,8 +960,8 @@ export default function App() {
         </div>
       </div>
 
-      {/* DESKTOP FLOATING CTA */}
-      <button onClick={() => scrollToId('trial')} className="hidden md:inline-flex fixed bottom-5 right-5 z-40 bg-[var(--accent)] text-black font-bold pl-4 pr-5 py-3.5 rounded-full shadow-[0_10px_30px_rgba(255,194,14,0.25)] items-center gap-2 hover:bg-white transition-colors"><Activity size={18} /> Book Free Trial</button>
+      {/* DESKTOP WHATSAPP BUTTON: the trial button is always in the header */}
+      <a href={wa('Hi AQube Fitness, I would like to know more about the gym.')} target="_blank" rel="noopener" aria-label="Chat with us on WhatsApp" className="hidden md:inline-flex fixed bottom-6 right-6 z-30 w-14 h-14 items-center justify-center rounded-full bg-[#25d366] text-black shadow-[0_10px_30px_rgba(0,0,0,0.45)] hover:bg-white transition-colors"><FaWhatsapp size={30} /></a>
     </div>
   );
 }

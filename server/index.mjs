@@ -48,9 +48,9 @@ app.post('/api/enquiries', limit('enquiry', 6, 10), json, (req, res) => {
   const name = text(b.name), mobile = cleanPhone(b.mobile);
   if (!name) return res.status(400).json({ error: 'Please add your name.' });
   if (!mobile) return res.status(400).json({ error: 'Please enter a valid mobile number.' });
-  const kind = b.kind === 'branch' ? 'branch' : 'trial';
+  const kind = ['question', 'franchise'].includes(b.kind) ? b.kind : 'trial';
   const details = {};
-  for (const [k, label] of Object.entries({ goal: 'Goal', slot: 'Preferred time', trainer: 'Trainer', plan: 'Plan', branch: 'Branch' })) if (text(b[k])) details[label] = text(b[k]);
+  for (const [k, label] of Object.entries({ goal: 'Goal', slot: 'Preferred time', trainer: 'Trainer', plan: 'Plan', branch: 'Branch', area: 'Area', question: 'Question' })) { const v = text(b[k], k === 'question' ? 500 : 80); if (v) details[label] = v; }
   db.prepare('INSERT INTO enquiries (created, kind, name, mobile, details) VALUES (?, ?, ?, ?, ?)').run(new Date().toISOString(), kind, name, mobile, JSON.stringify(details));
   res.json({ ok: true });
 });
